@@ -1,11 +1,11 @@
-// lmasi++ — optimisation (solveur HiGHS, le même que linprog de MATLAB)
+// matlab++ — optimisation (solveur HiGHS, le même que linprog de MATLAB)
 #pragma once
 
 #include <string>
 
 #include "core.hpp"
 
-namespace lm {
+namespace matlab {
 
 struct OptimResult {
   vec x;                 // solution
@@ -40,4 +40,4 @@ OptimResult quadprog(const sp_mat& H, const vec& f, const sp_mat& A, const vec& 
                      const sp_mat& Aeq = sp_mat(), const vec& beq = vec(),
                      const vec& lb = vec(), const vec& ub = vec());
 
-}  // namespace lm
+}  // namespace matlab

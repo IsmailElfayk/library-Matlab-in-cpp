@@ -1,4 +1,4 @@
-// lmasi++ — résolution de systèmes linéaires (équivalents de \, pcg, gmres, ...)
+// matlab++ — résolution de systèmes linéaires (équivalents de \, pcg, gmres, ...)
 #pragma once
 
 #include <memory>
@@ -6,7 +6,7 @@
 
 #include "core.hpp"
 
-namespace lm {
+namespace matlab {
 
 // Informations de sortie (équivalent de [x, flag, relres, iter] en MATLAB)
 struct SolveInfo {
@@ -101,4 +101,4 @@ class decomposition {
   std::unique_ptr<Impl> p_;
 };
 
-}  // namespace lm
+}  // namespace matlab

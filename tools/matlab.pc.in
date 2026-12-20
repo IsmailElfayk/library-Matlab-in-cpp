@@ -1,0 +1,9 @@
+prefix=@CMAKE_INSTALL_PREFIX@
+libdir=${prefix}/lib
+includedir=${prefix}/include
+
+Name: matlab
+Description: matlab++ - calcul scientifique style MATLAB en C++ (LMASI, ENS Fes)
+Version: @PROJECT_VERSION@
+Cflags: -std=c++20 -fopenmp -I${includedir}
+Libs: -L${libdir} -Wl,-rpath,${libdir} -lmatlab -larmadillo -fopenmp

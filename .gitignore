@@ -1,25 +1,17 @@
-# Dossiers de compilation (jamais versionnés : ils se régénèrent)
+# Compilation
 build/
-cmake-build-*/
-/tmp/lmasi-build/
-
-# Fichiers objets, bibliothèques et exécutables
 *.o
-*.a
 *.so
 *.so.*
-test_lmasi
-verif
+bin/
 
-# Résultats d'exécution (graphiques, vidéos, données)
+# Résultats / figures
+resultats/
 *.png
+*.pdf
+*.svg
 *.gif
 *.mp4
-*.vtk
-*.mat
-resultats/
 
-# Fichiers temporaires d'éditeurs et du système
-*~
-*.swp
+# Divers
 .DS_Store

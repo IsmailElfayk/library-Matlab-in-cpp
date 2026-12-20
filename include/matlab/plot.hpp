@@ -1,4 +1,4 @@
-// lmasi++ — graphiques « style MATLAB » (moteur : gnuplot)
+// matlab++ — graphiques « style MATLAB » (moteur : gnuplot)
 //
 //   figure();
 //   plot(x, y, "r--o", "solution");  hold_on();  plot(x, z, "b-");
@@ -16,7 +16,7 @@
 
 #include "core.hpp"
 
-namespace lm {
+namespace matlab {
 
 // ---------------------------------------------------------------- figures
 int figure();                    // nouvelle figure (renvoie son numéro, à partir de 1)
@@ -111,4 +111,4 @@ class VideoWriter {
   int w_ = 0, h_ = 0;
 };
 
-}  // namespace lm
+}  // namespace matlab

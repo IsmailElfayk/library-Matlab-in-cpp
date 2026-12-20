@@ -1,11 +1,11 @@
-// lmasi++ — analyse numérique de base (EDO, intégrales, zéros)
+// matlab++ — analyse numérique de base (EDO, intégrales, zéros)
 #pragma once
 
 #include <functional>
 
 #include "core.hpp"
 
-namespace lm {
+namespace matlab {
 
 // ---------------------------------------------------------------- ode45
 // [t, y] = ode45(f, tspan, y0)  ->  auto sol = ode45(f, tspan, y0);
@@ -38,4 +38,4 @@ double integral(const std::function<double(double)>& f, double a, double b,
 double fzero(const std::function<double(double)>& f, double x0, double tol = 1e-14);
 double fzero(const std::function<double(double)>& f, const vec& ab, double tol = 1e-14);
 
-}  // namespace lm
+}  // namespace matlab

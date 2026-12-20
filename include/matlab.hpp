@@ -1,11 +1,11 @@
 // =====================================================================
-//  lmasi++ : boîte à outils de calcul scientifique « style MATLAB » en C++
+//  matlab++ : boîte à outils de calcul scientifique « style MATLAB » en C++
 //  Laboratoire LMASI - ENS Fès - serveur LMASI-VPS
 //
 //  Un seul include suffit :
 //
-//      #include <lmasi.hpp>
-//      using namespace lm;
+//      #include <matlab.hpp>
+//      using namespace matlab;
 //
 //  Contenu :
 //    - Algèbre linéaire dense et creuse (Armadillo + OpenBLAS multi-cœurs)
@@ -24,10 +24,11 @@
 
 #include <armadillo>
 
-#include "lmasi/core.hpp"
-#include "lmasi/linsolve.hpp"
-#include "lmasi/optim.hpp"
-#include "lmasi/numerics.hpp"
-#include "lmasi/io.hpp"
-#include "lmasi/plot.hpp"
-#include "lmasi/vtk.hpp"
+#include "matlab/core.hpp"
+#include "matlab/setops.hpp"
+#include "matlab/linsolve.hpp"
+#include "matlab/optim.hpp"
+#include "matlab/numerics.hpp"
+#include "matlab/io.hpp"
+#include "matlab/plot.hpp"
+#include "matlab/vtk.hpp"

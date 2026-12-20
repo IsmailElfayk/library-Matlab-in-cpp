@@ -1,4 +1,4 @@
-// lmasi++ — lecture / écriture de fichiers
+// matlab++ — lecture / écriture de fichiers
 #pragma once
 
 #include <initializer_list>
@@ -7,7 +7,7 @@
 
 #include "core.hpp"
 
-namespace lm {
+namespace matlab {
 
 // M = importdata(fichier) : comme importdata(...).data de MATLAB.
 // Les lignes de texte (en-têtes) sont ignorées ; renvoie le dernier bloc
@@ -44,4 +44,4 @@ class MatFile {
   std::string path_;
 };
 
-}  // namespace lm
+}  // namespace matlab

@@ -1,22 +1,22 @@
 #!/usr/bin/env bash
 # =====================================================================
-#  Installation de lmasi++ sur LMASI-VPS (Ubuntu 24.04)
+#  Installation de matlab++ sur LMASI-VPS (Ubuntu 24.04)
 #  À lancer SUR LA MACHINE, dans le dossier décompressé :
 #
 #      sudo ./install.sh
 #
 #  Options (variables d'environnement) :
-#      LMASI_THREADS=16   threads par défaut d'un programme (serveur partagé)
+#      MATLAB_THREADS=16   threads par défaut d'un programme (serveur partagé)
 #      PREFIX=/usr/local  dossier d'installation
 #      NO_FFMPEG=1        ne pas installer ffmpeg (vidéos .mp4)
 # =====================================================================
 set -euo pipefail
 
 PREFIX="${PREFIX:-/usr/local}"
-LMASI_THREADS="${LMASI_THREADS:-16}"
+MATLAB_THREADS="${MATLAB_THREADS:-16}"
 HIGHS_VERSION="v1.16.1"
 SRC_DIR="$(cd "$(dirname "$0")" && pwd)"
-BUILD_DIR="/tmp/lmasi-build"
+BUILD_DIR="/tmp/matlab-build"
 NPROC="$(nproc)"
 
 if [[ $EUID -ne 0 ]]; then
@@ -59,34 +59,34 @@ else
   ldconfig
 fi
 
-# ---------------------------------------------------------------- 3. lmasi++
-step "[3/6] Compilation de lmasi++ (threads par défaut : ${LMASI_THREADS})"
-rm -rf "${BUILD_DIR}/lmasi"
-cmake -S "${SRC_DIR}" -B "${BUILD_DIR}/lmasi" -DCMAKE_BUILD_TYPE=Release \
-      -DCMAKE_INSTALL_PREFIX="${PREFIX}" -DLMASI_DEFAULT_THREADS="${LMASI_THREADS}"
-cmake --build "${BUILD_DIR}/lmasi" -j "${NPROC}"
+# ---------------------------------------------------------------- 3. matlab++
+step "[3/6] Compilation de matlab++ (threads par défaut : ${MATLAB_THREADS})"
+rm -rf "${BUILD_DIR}/matlab"
+cmake -S "${SRC_DIR}" -B "${BUILD_DIR}/matlab" -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_INSTALL_PREFIX="${PREFIX}" -DMATLAB_DEFAULT_THREADS="${MATLAB_THREADS}"
+cmake --build "${BUILD_DIR}/matlab" -j "${NPROC}"
 
 # ---------------------------------------------------------------- 4. tests
 step "[4/6] Tests"
-(cd /tmp && "${BUILD_DIR}/lmasi/test_lmasi")
+(cd /tmp && "${BUILD_DIR}/matlab/test_matlab")
 
 # ---------------------------------------------------------------- 5. installation
 step "[5/6] Installation dans ${PREFIX}"
-cmake --install "${BUILD_DIR}/lmasi"
+cmake --install "${BUILD_DIR}/matlab"
 ldconfig
-cp "${BUILD_DIR}/lmasi/install_manifest.txt" "${PREFIX}/share/lmasi-install_manifest.txt" 2>/dev/null || true
+cp "${BUILD_DIR}/matlab/install_manifest.txt" "${PREFIX}/share/matlab-install_manifest.txt" 2>/dev/null || true
 
 # documentation lisible par tous
-mkdir -p "${PREFIX}/share/lmasi"
-cp "${SRC_DIR}/README.md" "${PREFIX}/share/lmasi/README.md"
-chmod -R a+rX "${PREFIX}/share/lmasi" "${PREFIX}/include/lmasi" "${PREFIX}/include/lmasi.hpp"
+mkdir -p "${PREFIX}/share/matlab"
+cp "${SRC_DIR}/README.md" "${PREFIX}/share/matlab/README.md"
+chmod -R a+rX "${PREFIX}/share/matlab" "${PREFIX}/include/matlab" "${PREFIX}/include/matlab.hpp"
 
 # ---------------------------------------------------------------- 6. vérification
 step "[6/6] Vérification : compilation d'un petit programme comme un utilisateur"
 TMP="$(mktemp -d)"
 cat > "${TMP}/verif.cpp" <<'CPP'
-#include <lmasi.hpp>
-using namespace lm;
+#include <matlab.hpp>
+using namespace matlab;
 int main() {
   mat A = {{4, 1}, {1, 3}};
   vec b = {1, 2};
@@ -94,11 +94,11 @@ int main() {
   return norm(A * x - b) < 1e-12 ? 0 : 1;
 }
 CPP
-(cd "${TMP}" && lmasi-c++ verif.cpp >/dev/null && ./verif && echo "Programme de vérification compilé et exécuté : OK")
+(cd "${TMP}" && matlab-c++ verif.cpp >/dev/null && ./verif && echo "Programme de vérification compilé et exécuté : OK")
 rm -rf "${TMP}"
 
 echo
-echo "lmasi++ est installé."
-echo "  Compiler :       lmasi-c++ mon_programme.cpp"
-echo "  Documentation :  ${PREFIX}/share/lmasi/README.md"
-echo "  Exemples :       paquet séparé lmasi-exemples (voir son README)"
+echo "matlab++ est installé."
+echo "  Compiler :       matlab-c++ mon_programme.cpp"
+echo "  Documentation :  ${PREFIX}/share/matlab/README.md"
+echo "  Exemples :       paquet séparé matlab-exemples (voir son README)"

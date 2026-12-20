@@ -1,4 +1,4 @@
-// lmasi++ — fonctions de base (temps, affichage, construction de matrices)
+// matlab++ — fonctions de base (temps, affichage, construction de matrices)
 #pragma once
 
 #include <armadillo>
@@ -9,7 +9,7 @@
 #include <utility>
 #include <vector>
 
-namespace lm {
+namespace matlab {
 
 // Tout Armadillo est disponible dans lm : mat, vec, sp_mat, zeros, ones, eye,
 // linspace, inv, det, eig_sym, svd, norm, kron, fft, interp1, polyfit, ...
@@ -87,10 +87,10 @@ sp_mat spdiags(const mat& B, const ivec& d, uword m, uword n);
 // gallery('poisson', n) : Laplacien 5 points sur grille n x n (taille n^2 x n^2)
 sp_mat gallery_poisson(uword n);
 
-// (interne) force le chargement de liblmasi -> réglage des threads au démarrage
+// (interne) force le chargement de libmatlab -> réglage des threads au démarrage
 namespace detail {
 int link_anchor();
-inline const int lmasi_anchor_ = link_anchor();
+inline const int matlab_anchor_ = link_anchor();
 }  // namespace detail
 
 // Matrice de -Δ (symétrique définie positive), différences finies 5 points,
@@ -98,4 +98,4 @@ inline const int lmasi_anchor_ = link_anchor();
 // Ordre des inconnues : k = i + nx*j  (i selon x, j selon y).
 sp_mat laplacian2d(uword nx, uword ny, double hx, double hy);
 
-}  // namespace lm
+}  // namespace matlab

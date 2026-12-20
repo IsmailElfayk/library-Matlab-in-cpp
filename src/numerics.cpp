@@ -1,12 +1,12 @@
 // ode45 (Dormand-Prince 5(4) + sortie dense), integral (Gauss-Kronrod 7-15 adaptatif), fzero (Brent)
-#include "lmasi/numerics.hpp"
+#include "matlab/numerics.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <queue>
 #include <stdexcept>
 
-namespace lm {
+namespace matlab {
 
 // =================================================================== ode45
 OdeSolution ode45(const OdeFun& f, const vec& tspan, const vec& y0, const OdeOpts& o) {
@@ -258,4 +258,4 @@ double fzero(const std::function<double(double)>& f, double x0, double tol) {
   throw std::runtime_error("fzero : aucun changement de signe trouvé autour de x0");
 }
 
-}  // namespace lm
+}  // namespace matlab

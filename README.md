@@ -1,13 +1,19 @@
-# lmasi++ : calcul scientifique « style MATLAB » en C++
+# matlab++ : calcul scientifique « style MATLAB » en C++
 
-Bibliothèque partagée du serveur **LMASI-VPS** (laboratoire LMASI, ENS Fès).
-Un seul `#include`, des noms de fonctions MATLAB, et les mêmes algorithmes que MATLAB
-pour les opérations coûteuses (BLAS/LAPACK multi-cœurs, SuiteSparse pour `A\b` creux,
-HiGHS pour `linprog`).
+**Version 1.1.0.** Un seul `#include`, des noms de fonctions MATLAB, et les mêmes
+algorithmes que MATLAB pour les opérations coûteuses (BLAS/LAPACK multi-cœurs,
+SuiteSparse pour `A\b` creux, HiGHS pour `linprog`). Développée au laboratoire LMASI
+(ENS Fès), publiée en logiciel libre.
+
+> ⚠️ **À propos du nom.** « MATLAB » est une **marque déposée de MathWorks**. Pour un
+> dépôt public, il est fortement conseillé de ne pas distribuer la bibliothèque sous
+> le nom littéral `matlab` (risque de confusion et de demande de retrait). Le nom est
+> centralisé : `scripts/rename-project.sh <nouveau_nom>` renomme namespace, en-têtes,
+> cible CMake et commande en une seule fois (ex. `matcpp`, `mlpp`, `octopp`).
 
 ```cpp
-#include <lmasi.hpp>
-using namespace lm;
+#include <matlab.hpp>
+using namespace matlab;
 
 int main() {
   sp_mat A = gallery_poisson(500);        // A = gallery('poisson', 500)
@@ -22,9 +28,9 @@ int main() {
 Compilation et exécution :
 
 ```bash
-lmasi-c++ mon_programme.cpp      # crée ./mon_programme
+matlab-c++ mon_programme.cpp      # crée ./mon_programme
 ./mon_programme
-lmasi-c++ --run mon_programme.cpp  # compile puis exécute
+matlab-c++ --run mon_programme.cpp  # compile puis exécute
 ```
 
 ---
@@ -42,11 +48,35 @@ lmasi-c++ --run mon_programme.cpp  # compile puis exécute
 | Graphiques | `figure plot surf mesh contour contourf imagesc patch trisurf triplot quiver subplot colorbar colormap savefig show VideoWriter` | gnuplot (fenêtres Qt dans X2Go, PNG/PDF/SVG/GIF/MP4) |
 | Fichiers | `importdata`, `writematrix`, `matload`, `matsave`, `MatFile`, `.save()/.load()` | matio (.mat MATLAB/Octave/scipy) |
 | ParaView | `vtk_write` (maillages), `vtk_write_grid` (grilles) | VTK legacy |
+| Ensembles (**v1.1.0**) | `unique_stable intersect set_union setdiff ismember accumarray unique_rows` | matlab++ (sans dépendance) |
 | Divers | `tic toc disp meshgrid sparse SparseBuilder spdiags laplacian2d maxNumCompThreads` | |
+
+### Nouveautés 1.1.0 — opérations ensemblistes
+
+Fonctions MATLAB courantes qui manquaient en 1.0.1 (Armadillo ne les fournit pas, ou
+pas avec la même sémantique). Indices à partir de 0, comme le reste de la bibliothèque.
+
+| MATLAB | matlab++ | Remarque |
+|---|---|---|
+| `unique(v, 'stable')` | `unique_stable(v)` | garde l'ordre de 1re apparition (le `unique` d'Armadillo trie) |
+| `intersect(a, b)` | `intersect(a, b)` | trié, sans doublon |
+| `union(a, b)` | `set_union(a, b)` | `union` est un mot réservé en C++ |
+| `setdiff(a, b)` | `setdiff(a, b)` | éléments de `a` absents de `b` |
+| `[tf,loc] = ismember(a, b)` | `ismember(a, b)` / `ismember(a, b, loc)` | `loc` : indice 0-based de la 1re occurrence, `-1` si absent |
+| `accumarray(subs, v, [n])` | `accumarray(subs, v, n)` | assemblage/histogrammes ; `subs` à partir de 0 ; `n=0` ⇒ `max(subs)+1` |
+| `unique(M, 'rows')` | `unique_rows(M)` | lignes uniques triées |
+
+Surcharges pour `vec`, `uvec` et `ivec` (et `mat`/`umat` pour `unique_rows`). Exemple :
+
+```cpp
+uvec v = unique_stable(uvec{3, 1, 3, 2, 1});   // {3, 1, 2}
+vec  b = accumarray(uvec{0, 2, 0}, vec{10, 5, 1}, 3);  // {11, 0, 5}
+ivec loc; uvec tf = ismember(vec{5, 7}, vec{2, 5}, loc); // tf={1,0}, loc={1,-1}
+```
 
 ## 2. Différences avec MATLAB (à connaître !)
 
-| MATLAB | lmasi++ | Remarque |
+| MATLAB | matlab++ | Remarque |
 |---|---|---|
 | `A(1,1)` | `A(0,0)` | **indices à partir de 0** |
 | `A .* B` | `A % B` | produit terme à terme |
@@ -64,7 +94,7 @@ lmasi-c++ --run mon_programme.cpp  # compile puis exécute
 | `fprintf('%d\n', k)` | `std::printf("%d\n", k);` | |
 | `for i = 1:n` | `for (uword i = 0; i < n; ++i)` | |
 
-L'exemple `bases_matlab.cpp` du paquet lmasi-exemples donne plus de 80 équivalences, chacune avec la ligne MATLAB en commentaire.
+L'exemple `bases_matlab.cpp` du paquet matlab-exemples donne plus de 80 équivalences, chacune avec la ligne MATLAB en commentaire.
 
 ## 3. Résoudre `A x = b` : quel solveur choisir ?
 
@@ -118,8 +148,8 @@ vtk_write("solution.vtk", noeuds, triangles, {{"u_h", Uh}, {"erreur", err}});
 ## 5. Performances et partage du serveur
 
 * Compilation optimisée automatique (`-O3 -march=native`, OpenMP).
-* `lmasi-c++ --fast` retire la vérification des indices (plus rapide dans les boucles qui accèdent à `A(i,j)`), à utiliser une fois le code validé.
-* `lmasi-c++ --debug` pour chercher un bug (erreurs mémoire signalées avec la ligne).
+* `matlab-c++ --fast` retire la vérification des indices (plus rapide dans les boucles qui accèdent à `A(i,j)`), à utiliser une fois le code validé.
+* `matlab-c++ --debug` pour chercher un bug (erreurs mémoire signalées avec la ligne).
 * Un programme utilise **16 cœurs par défaut** (le serveur est partagé). Pour un gros calcul :
   `OMP_NUM_THREADS=48 ./mon_programme` ou `maxNumCompThreads(48);` dans le code.
 * Calculs longs : lancer dans `tmux` (voir le guide utilisateur).
@@ -128,23 +158,23 @@ vtk_write("solution.vtk", noeuds, triangles, {{"u_h", Uh}, {"erreur", err}});
 ## 6. Exemples
 
 Les exemples ne font pas partie de la bibliothèque : ils sont dans le paquet séparé
-**lmasi-exemples** (portages de *finite-volume-poisson-2d* et *VFCenter-Generator*,
+**matlab-exemples** (portages de *finite-volume-poisson-2d* et *VFCenter-Generator*,
 Laplacien 1 million d'inconnues, équation de la chaleur, aide-mémoire MATLAB → C++).
 Ils servent à tester l'installation.
 
 ## 7. Projets plus gros (CMake / Makefile)
 
 ```bash
-g++ -O3 -march=native $(pkg-config --cflags --libs lmasi) main.cpp schema.cpp -o calcul
+g++ -O3 -march=native $(pkg-config --cflags --libs matlab) main.cpp schema.cpp -o calcul
 ```
 
 ## 8. Désinstallation
 
 ```bash
-sudo xargs rm -f < /usr/local/share/lmasi-install_manifest.txt
-sudo rm -rf /usr/local/share/lmasi
+sudo xargs rm -f < /usr/local/share/matlab-install_manifest.txt
+sudo rm -rf /usr/local/share/matlab
 ```
 
 ## 9. Licences
 
-lmasi++ s'appuie sur des bibliothèques libres : Armadillo (Apache 2.0), Eigen (MPL 2.0), AMGCL (MIT), HiGHS (MIT), OpenBLAS (BSD), matio (BSD), gnuplot, et SuiteSparse (CHOLMOD : LGPL ; UMFPACK et SPQR : GPL). Pour un usage interne au laboratoire, il n'y a aucune contrainte. Si vous **distribuez** un programme compilé avec lmasi++, les conditions de la GPL s'appliquent (code source à fournir).
+matlab++ s'appuie sur des bibliothèques libres : Armadillo (Apache 2.0), Eigen (MPL 2.0), AMGCL (MIT), HiGHS (MIT), OpenBLAS (BSD), matio (BSD), gnuplot, et SuiteSparse (CHOLMOD : LGPL ; UMFPACK et SPQR : GPL). Pour un usage interne au laboratoire, il n'y a aucune contrainte. Si vous **distribuez** un programme compilé avec matlab++, les conditions de la GPL s'appliquent (code source à fournir).

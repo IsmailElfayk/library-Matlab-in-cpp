@@ -1,12 +1,12 @@
 // linprog / intlinprog / quadprog avec HiGHS (solveur utilisé par MATLAB depuis R2019b)
-#include "lmasi/optim.hpp"
+#include "matlab/optim.hpp"
 
 #include <Highs.h>
 
 #include <limits>
 #include <stdexcept>
 
-namespace lm {
+namespace matlab {
 
 namespace {
 
@@ -154,4 +154,4 @@ OptimResult quadprog(const mat& H, const vec& f, const mat& A, const vec& b, con
   return quadprog(sp_mat(H), f, sp_mat(A), b, sp_mat(Aeq), beq, lb, ub);
 }
 
-}  // namespace lm
+}  // namespace matlab

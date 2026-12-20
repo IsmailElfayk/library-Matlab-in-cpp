@@ -1,10 +1,10 @@
 // Export VTK « legacy » (ASCII) lisible par ParaView
-#include "lmasi/vtk.hpp"
+#include "matlab/vtk.hpp"
 
 #include <cstdio>
 #include <stdexcept>
 
-namespace lm {
+namespace matlab {
 
 namespace {
 struct File {
@@ -47,7 +47,7 @@ void vtk_write(const std::string& path, const mat& nodes, const umat& cells, con
   File F(path);
   FILE* f = F.f;
   const bool is3d = nodes.n_cols == 3;
-  std::fprintf(f, "# vtk DataFile Version 3.0\nlmasi++\nASCII\nDATASET UNSTRUCTURED_GRID\n");
+  std::fprintf(f, "# vtk DataFile Version 3.0\nmatlab++\nASCII\nDATASET UNSTRUCTURED_GRID\n");
   std::fprintf(f, "POINTS %llu double\n", (unsigned long long)nodes.n_rows);
   for (uword i = 0; i < nodes.n_rows; ++i)
     std::fprintf(f, "%.12g %.12g %.12g\n", nodes(i, 0), nodes(i, 1), is3d ? nodes(i, 2) : 0.0);
@@ -76,7 +76,7 @@ void vtk_write_grid(const std::string& path, const vec& x, const vec& y,
   File F(path);
   FILE* f = F.f;
   const uword nx = x.n_elem, ny = y.n_elem;
-  std::fprintf(f, "# vtk DataFile Version 3.0\nlmasi++\nASCII\nDATASET RECTILINEAR_GRID\nDIMENSIONS %llu %llu 1\n",
+  std::fprintf(f, "# vtk DataFile Version 3.0\nmatlab++\nASCII\nDATASET RECTILINEAR_GRID\nDIMENSIONS %llu %llu 1\n",
                (unsigned long long)nx, (unsigned long long)ny);
   std::fprintf(f, "X_COORDINATES %llu double\n", (unsigned long long)nx);
   for (uword i = 0; i < nx; ++i) std::fprintf(f, "%.12g\n", x(i));
@@ -93,4 +93,4 @@ void vtk_write_grid(const std::string& path, const vec& x, const vec& y,
   }
 }
 
-}  // namespace lm
+}  // namespace matlab

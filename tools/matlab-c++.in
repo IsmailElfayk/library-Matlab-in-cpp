@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # =====================================================================
-#  lmasi-c++ : compile un programme lmasi++ avec les bonnes options
+#  matlab-c++ : compile un programme matlab++ avec les bonnes options
 #
-#  Usage :  lmasi-c++ [options] fichier.cpp [autres.cpp ...] [-o nom]
+#  Usage :  matlab-c++ [options] fichier.cpp [autres.cpp ...] [-o nom]
 #
 #    (aucune option)  optimisé (-O3, processeur natif, OpenMP), avec
 #                     vérification des indices (erreur claire si A(i,j) hors limites)
@@ -13,7 +13,7 @@
 #    -o nom           nom de l'exécutable (défaut : nom du fichier sans .cpp)
 #    autres options   transmises à g++ (ex. -DN=100, -I dossier)
 #
-#  Exemple :  lmasi-c++ --run poisson.cpp
+#  Exemple :  matlab-c++ --run poisson.cpp
 # =====================================================================
 set -e
 PREFIX="@CMAKE_INSTALL_PREFIX@"
@@ -32,7 +32,7 @@ while [[ $# -gt 0 ]]; do
   shift
 done
 if [[ ${#SRC[@]} -eq 0 ]]; then
-  echo "lmasi-c++ : aucun fichier .cpp donné (lmasi-c++ --help)" >&2; exit 1
+  echo "matlab-c++ : aucun fichier .cpp donné (matlab-c++ --help)" >&2; exit 1
 fi
 [[ -z "$OUT" ]] && OUT="$(basename "${SRC[0]%.*}")"
 case $MODE in
@@ -42,8 +42,8 @@ case $MODE in
 esac
 g++ -std=c++20 "${FLAGS[@]}" -fopenmp -Wall -Wno-unused-variable -Wno-unused-but-set-variable \
     -I"$PREFIX/include" "${SRC[@]}" -o "$OUT" "${ARGS[@]}" \
-    -L"$PREFIX/lib" -Wl,-rpath,"$PREFIX/lib" -llmasi -larmadillo
-echo "lmasi-c++ : ./$OUT créé"
+    -L"$PREFIX/lib" -Wl,-rpath,"$PREFIX/lib" -lmatlab -larmadillo
+echo "matlab-c++ : ./$OUT créé"
 if [[ $RUN -eq 1 ]]; then
   case "$OUT" in */*) exec "$OUT" ;; *) exec "./$OUT" ;; esac
 fi

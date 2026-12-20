@@ -1,4 +1,4 @@
-#include "lmasi/core.hpp"
+#include "matlab/core.hpp"
 
 #include <dlfcn.h>
 #include <omp.h>
@@ -6,17 +6,17 @@
 #include <chrono>
 #include <cstdlib>
 
-#ifndef LMASI_VERSION
-#define LMASI_VERSION "1.0.0"
+#ifndef MATLAB_VERSION
+#define MATLAB_VERSION "1.0.0"
 #endif
-#ifndef LMASI_DEFAULT_THREADS
-#define LMASI_DEFAULT_THREADS 16
+#ifndef MATLAB_DEFAULT_THREADS
+#define MATLAB_DEFAULT_THREADS 16
 #endif
 
-namespace lm {
+namespace matlab {
 
 std::string version() {
-  return std::string("lmasi++ ") + LMASI_VERSION + " (Armadillo " + arma::arma_version::as_string() + ")";
+  return std::string("matlab++ ") + MATLAB_VERSION + " (Armadillo " + arma::arma_version::as_string() + ")";
 }
 
 // ------------------------------------------------------------------ threads
@@ -31,8 +31,8 @@ int g_threads = 0;
 // Initialisation au chargement : serveur partagé -> pas tous les 112 cœurs par défaut
 struct ThreadInit {
   ThreadInit() {
-    int n = LMASI_DEFAULT_THREADS;
-    if (const char* s = std::getenv("LMASI_NUM_THREADS")) n = std::atoi(s);
+    int n = MATLAB_DEFAULT_THREADS;
+    if (const char* s = std::getenv("MATLAB_NUM_THREADS")) n = std::atoi(s);
     if (const char* s = std::getenv("OMP_NUM_THREADS")) n = std::atoi(s);  // prioritaire
     if (n < 1) n = 1;
     n = std::min(n, omp_get_num_procs());
@@ -150,4 +150,4 @@ sp_mat laplacian2d(uword nx, uword ny, double hx, double hy) {
 
 sp_mat gallery_poisson(uword n) { return laplacian2d(n, n, 1.0, 1.0); }
 
-}  // namespace lm
+}  // namespace matlab

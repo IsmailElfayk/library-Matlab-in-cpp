@@ -1,6 +1,6 @@
 // Résolution de systèmes linéaires : SuiteSparse (CHOLMOD/UMFPACK/SPQR, comme MATLAB),
 // Eigen (pcg/gmres/bicgstab + ILU/IC/Jacobi) et AMGCL (multigrille algébrique OpenMP).
-#include "lmasi/linsolve.hpp"
+#include "matlab/linsolve.hpp"
 
 #include <Eigen/CholmodSupport>
 #include <Eigen/SPQRSupport>
@@ -28,7 +28,7 @@
 #include <iostream>
 #include <tuple>
 
-namespace lm {
+namespace matlab {
 
 namespace {
 
@@ -340,4 +340,4 @@ mat decomposition::solve(const mat& B) const {
 vec decomposition::solve(const vec& b) const { return vectorise(solve(mat(b))); }
 std::string decomposition::type() const { return p_ ? p_->kind : "vide"; }
 
-}  // namespace lm
+}  // namespace matlab

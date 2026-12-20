@@ -1,12 +1,12 @@
-// Tests de lmasi++ : chaque fonction est comparée à une valeur connue.
-#include <lmasi.hpp>
+// Tests de matlab++ : chaque fonction est comparée à une valeur connue.
+#include <matlab.hpp>
 
 #include <cmath>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 
-using namespace lm;
+using namespace matlab;
 
 static int n_fail = 0, n_ok = 0;
 #define CHECK(cond, msg)                                         \
@@ -175,29 +175,29 @@ int main() {
   std::cout << "[fichiers]\n";
   {
     {  // fichier avec en-têtes texte, comme les maillages du labo
-      std::ofstream f("/tmp/lmasi_mesh.txt");
+      std::ofstream f("/tmp/matlab_mesh.txt");
       f << " Le tableau ci dessous contient les informations\n nbt\n 1.0E+00 2.0E+00\n3.5 4.5\n";
     }
-    mat E = importdata("/tmp/lmasi_mesh.txt");
+    mat E = importdata("/tmp/matlab_mesh.txt");
     CHECK(E.n_rows == 2 && E.n_cols == 2 && E(1, 1) == 4.5, "importdata ignore les en-têtes");
     mat M = randn(7, 3);
     sp_mat S = sprandn(30, 20, 0.2);
-    matsave("/tmp/lmasi_test.mat", {{"M", M}, {"v", vec{1, 2, 3}}});
+    matsave("/tmp/matlab_test.mat", {{"M", M}, {"v", vec{1, 2, 3}}});
     {
-      MatFile F("/tmp/lmasi_test.mat", "a");
+      MatFile F("/tmp/matlab_test.mat", "a");
       F.write("S", S);
     }
-    MatFile F("/tmp/lmasi_test.mat");
+    MatFile F("/tmp/matlab_test.mat");
     auto names = F.names();
     CHECK(names.size() == 3, "MatFile : 3 variables");
     CHECK(approx_equal(F.read("M"), M, "absdiff", 0) && approx_equal(mat(F.read_sparse("S")), mat(S), "absdiff", 0),
           ".mat dense + creuse (aller-retour exact)");
-    writematrix(M, "/tmp/lmasi_test.txt");
-    CHECK(approx_equal(importdata("/tmp/lmasi_test.txt"), M, "absdiff", 1e-14), "writematrix / importdata");
+    writematrix(M, "/tmp/matlab_test.txt");
+    CHECK(approx_equal(importdata("/tmp/matlab_test.txt"), M, "absdiff", 1e-14), "writematrix / importdata");
     mat nodes = {{0, 0}, {1, 0}, {0, 1}, {1, 1}};
     umat tri = {{0, 1, 2}, {1, 3, 2}};
-    vtk_write("/tmp/lmasi_test.vtk", nodes, tri, {{"u", vec{1, 2}}}, {{"v", vec{1, 2, 3, 4}}});
-    CHECK(std::filesystem::file_size("/tmp/lmasi_test.vtk") > 100, "vtk_write");
+    vtk_write("/tmp/matlab_test.vtk", nodes, tri, {{"u", vec{1, 2}}}, {{"v", vec{1, 2, 3, 4}}});
+    CHECK(std::filesystem::file_size("/tmp/matlab_test.vtk") > 100, "vtk_write");
   }
 
   std::cout << "[graphiques]\n";
@@ -221,12 +221,42 @@ int main() {
     subplot(2, 2, 4);
     mat V = {{0, 0}, {1, 0}, {0, 1}, {1, 1}};
     patch(umat{{0, 1, 2}, {1, 3, 2}}, V, vec{1, 2});
-    savefig("/tmp/lmasi_test.png");
-    CHECK(std::filesystem::exists("/tmp/lmasi_test.png") && std::filesystem::file_size("/tmp/lmasi_test.png") > 10000,
+    savefig("/tmp/matlab_test.png");
+    CHECK(std::filesystem::exists("/tmp/matlab_test.png") && std::filesystem::file_size("/tmp/matlab_test.png") > 10000,
           "savefig PNG (4 sous-figures)");
-    savefig("/tmp/lmasi_test.pdf");
-    CHECK(std::filesystem::file_size("/tmp/lmasi_test.pdf") > 5000, "savefig PDF");
+    savefig("/tmp/matlab_test.pdf");
+    CHECK(std::filesystem::file_size("/tmp/matlab_test.pdf") > 5000, "savefig PDF");
     close_all();
+  }
+
+  std::cout << "[setops (v1.1.0)]\n";
+  {
+    // unique_stable : ordre d'apparition conservé
+    uvec us = unique_stable(uvec{3, 1, 3, 2, 1, 4});
+    CHECK(us.n_elem == 4 && us(0) == 3 && us(1) == 1 && us(2) == 2 && us(3) == 4,
+          "unique_stable garde l'ordre d'apparition");
+    // intersect : trié, unique
+    vec it = intersect(vec{4, 2, 2, 5}, vec{5, 2, 9});
+    CHECK(it.n_elem == 2 && it(0) == 2 && it(1) == 5, "intersect trié unique");
+    // set_union
+    ivec un = set_union(ivec{3, 1}, ivec{2, 1, 4});
+    CHECK(un.n_elem == 4 && un(0) == 1 && un(3) == 4, "set_union trié unique");
+    // setdiff
+    uvec sd = setdiff(uvec{1, 2, 3, 4}, uvec{2, 4});
+    CHECK(sd.n_elem == 2 && sd(0) == 1 && sd(1) == 3, "setdiff a sans b");
+    // ismember + localisation
+    ivec loc;
+    uvec tf = ismember(vec{5, 7, 2}, vec{2, 5, 2}, loc);
+    CHECK(tf(0) == 1 && tf(1) == 0 && tf(2) == 1, "ismember 0/1");
+    CHECK(loc(0) == 1 && loc(1) == -1 && loc(2) == 0, "ismember loc (0-based, -1 si absent)");
+    // accumarray : assemblage
+    vec ac = accumarray(uvec{0, 2, 0, 1}, vec{10, 5, 1, 7}, 3);
+    CHECK(ac.n_elem == 3 && ac(0) == 11 && ac(1) == 7 && ac(2) == 5, "accumarray somme par indice");
+    vec cnt = accumarray(uvec{0, 0, 2}, 1.0);
+    CHECK(cnt.n_elem == 3 && cnt(0) == 2 && cnt(1) == 0 && cnt(2) == 1, "accumarray comptage");
+    // unique_rows
+    mat ur = unique_rows(mat{{1, 2}, {0, 1}, {1, 2}});
+    CHECK(ur.n_rows == 2 && ur(0, 0) == 0 && ur(1, 0) == 1, "unique_rows lignes uniques triées");
   }
 
   std::cout << "\n" << n_ok << " tests réussis, " << n_fail << " échecs\n";

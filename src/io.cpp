@@ -1,5 +1,5 @@
 // Entrées / sorties : importdata, writematrix, fichiers .mat (matio)
-#include "lmasi/io.hpp"
+#include "matlab/io.hpp"
 
 #include <matio.h>
 
@@ -8,7 +8,7 @@
 #include <sstream>
 #include <stdexcept>
 
-namespace lm {
+namespace matlab {
 
 // =================================================================== importdata
 mat importdata(const std::string& path) {
@@ -199,4 +199,4 @@ void matsave(const std::string& path, std::initializer_list<std::pair<std::strin
   for (const auto& [n, M] : vars) F.write(n, M);
 }
 
-}  // namespace lm
+}  // namespace matlab

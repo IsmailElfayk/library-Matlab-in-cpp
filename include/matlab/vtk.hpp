@@ -1,4 +1,4 @@
-// lmasi++ — export VTK pour ParaView (visualisation 3D avancée, grands maillages)
+// matlab++ — export VTK pour ParaView (visualisation 3D avancée, grands maillages)
 //
 //   vtk_write("sol.vtk", nodes, tri, {{"u_h", Uh}, {"u_ex", Uex}});   // données par cellule
 //   vtk_write("sol.vtk", nodes, tri, {}, {{"u", Unodes}});           // données par sommet
@@ -12,7 +12,7 @@
 
 #include "core.hpp"
 
-namespace lm {
+namespace matlab {
 
 using Field = std::pair<std::string, vec>;
 
@@ -25,4 +25,4 @@ void vtk_write(const std::string& path, const mat& nodes, const umat& cells,
 void vtk_write_grid(const std::string& path, const vec& x, const vec& y,
                     const std::vector<std::pair<std::string, mat>>& fields);
 
-}  // namespace lm
+}  // namespace matlab

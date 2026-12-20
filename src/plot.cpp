@@ -1,5 +1,5 @@
 // Graphiques « style MATLAB » produits par gnuplot (fenêtres qt/x11, PNG, PDF, SVG, GIF, MP4)
-#include "lmasi/plot.hpp"
+#include "matlab/plot.hpp"
 
 #include <unistd.h>
 
@@ -16,7 +16,7 @@
 #include <stdexcept>
 #include <thread>
 
-namespace lm {
+namespace matlab {
 
 namespace {
 
@@ -451,7 +451,7 @@ bool has_display() {
 std::string window_term() {
   static std::string t;
   if (!t.empty()) return t;
-  if (const char* e = std::getenv("LMASI_GNUPLOT_TERM")) return t = e;
+  if (const char* e = std::getenv("MATLAB_GNUPLOT_TERM")) return t = e;
   std::string terms;
   if (FILE* p = popen("gnuplot -e \"set print '-'; print GPVAL_TERMINALS\" </dev/null 2>/dev/null", "r")) {
     char buf[4096];
@@ -469,7 +469,7 @@ void send_window(Fig& f) {
   if (term == "none") {
     const std::string png = "figure" + std::to_string(f.id) + ".png";
     run_gnuplot(file_term(png, f.w, f.h) + body(f));
-    std::fprintf(stderr, "lmasi : aucun terminal graphique gnuplot (installez gnuplot-qt) -> %s\n", png.c_str());
+    std::fprintf(stderr, "matlab : aucun terminal graphique gnuplot (installez gnuplot-qt) -> %s\n", png.c_str());
     return;
   }
   if (!f.win) {
@@ -817,7 +817,7 @@ void show() {
       if (!f.dirty && f.win == nullptr) continue;
       const std::string png = "figure" + std::to_string(id) + ".png";
       run_gnuplot(file_term(png, f.w, f.h) + body(f));
-      std::fprintf(stderr, "lmasi : pas d'écran (DISPLAY absent) -> figure %d enregistrée dans %s\n", id, png.c_str());
+      std::fprintf(stderr, "matlab : pas d'écran (DISPLAY absent) -> figure %d enregistrée dans %s\n", id, png.c_str());
       f.dirty = false;
     }
     g_auto_show_done = true;
@@ -900,10 +900,10 @@ void VideoWriter::close() {
     if (std::system(cmd) == 0) {
       std::filesystem::remove_all(dir);
     } else {
-      std::fprintf(stderr, "lmasi : ffmpeg indisponible ; images conservées dans %s/\n", dir.c_str());
+      std::fprintf(stderr, "matlab : ffmpeg indisponible ; images conservées dans %s/\n", dir.c_str());
     }
   }
-  std::fprintf(stderr, "lmasi : animation enregistrée dans %s (%d images)\n", path_.c_str(), frames_);
+  std::fprintf(stderr, "matlab : animation enregistrée dans %s (%d images)\n", path_.c_str(), frames_);
 }
 
 VideoWriter::~VideoWriter() {
@@ -913,4 +913,4 @@ VideoWriter::~VideoWriter() {
   }
 }
 
-}  // namespace lm
+}  // namespace matlab
