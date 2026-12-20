@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(lmasi VERSION 1.0.1 LANGUAGES CXX)
+project(lmasi VERSION 1.0.0 LANGUAGES CXX)
 
 # Nombre de threads par défaut pour un programme (serveur partagé)
 set(LMASI_DEFAULT_THREADS 16 CACHE STRING "Threads BLAS/OpenMP par défaut")
