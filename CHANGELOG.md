@@ -1,5 +1,12 @@
 # Journal des versions
 
+## 1.2.1
+
+Documentation uniquement : aucun changement du code ni de l'API.
+
+- Ajout du guide utilisateur : `guide/Guide_matlab_cpp.pdf` (source : `guide/guide-matlab.tex`)
+- Ajout de `guide/prompt_conversion.txt` : prompt pour convertir un projet MATLAB en C++ avec matlab++
+
 ## 1.2.0
 
 Ajout du module **`extras`** (`matlab/extras.hpp`, `src/extras.cpp`). Aucun fichier source ni

@@ -9,6 +9,7 @@ bin/
 resultats/
 *.png
 *.pdf
+!guide/*.pdf
 *.svg
 *.gif
 *.mp4

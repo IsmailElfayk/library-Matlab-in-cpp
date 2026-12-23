@@ -1,0 +1,172 @@
+# MISSION
+Convertis le projet MATLAB décrit ci-dessous en un projet C++ qui s'exécute sur notre serveur de calcul,
+avec notre bibliothèque matlab++ (C++ « style MATLAB »). Le résultat doit donner les MÊMES résultats
+numériques que la version MATLAB, être plus rapide, et être utilisable par un débutant.
+Réponds en français. Ne prends aucune décision importante sans me la signaler.
+
+# 1. LE PROJET À CONVERTIR (à remplir)
+- Dépôt / fichiers : [lien GitHub, ou fichiers .m joints]
+- Ce que fait le projet : [ex. volumes finis pour -Δu = f, maillages triangulaires]
+- Script(s) principal(aux) à lancer : [ex. test/test.m]
+- Données d'entrée : [ex. dossier Mesh/, fichiers .mat]
+- Résultats attendus pour vérifier : [ex. erreur max pour le cas 2 au maillage 8 = 4.2419e-03, si connus]
+
+# 2. L'ENVIRONNEMENT CIBLE
+- Serveur LMASI-VPS : Ubuntu 24.04, 112 cœurs, 251 Go RAM, GCC 13 (C++20). Pas d'écran : accès SSH
+  (terminal) ou X2Go (bureau XFCE). Les utilisateurs n'ont pas sudo.
+- matlab++ 1.2.x est installée dans /usr/local pour tous :
+  * en-tête unique : #include <matlab.hpp> puis using namespace matlab;
+  * compilation d'un fichier : matlab-c++ prog.cpp (options --run, --fast, --debug, -o nom)
+  * projet à plusieurs fichiers : Makefile avec
+    CXXFLAGS = -O3 -march=native -Wall $(shell pkg-config --cflags matlab)
+    LDLIBS = $(shell pkg-config --libs matlab)
+- Si tu peux exécuter du code (Ubuntu 24.04) : clone le dépôt https://github.com/IsmailElfayk/library-Matlab-in-cpp
+  (je te joins aussi le « Guide matlab++ » en PDF), installe la bibliothèque (sudo ./install.sh dans le
+  dossier cloné), puis compile et teste RÉELLEMENT tout ce que tu écris. Installe aussi Octave (sudo apt
+  install octave) pour exécuter le code MATLAB d'origine.
+- Bibliothèques sous-jacentes : Armadillo (types, syntaxe), OpenBLAS, SuiteSparse (CHOLMOD/UMFPACK/SPQR),
+  AMGCL (solveurs itératifs), HiGHS (optimisation), matio (.mat), gnuplot (graphiques).
+
+# 3. RÉFÉRENCE matlab++ (ce que tu dois utiliser)
+## Types
+double, int, uword (entier positif : indices, tailles), vec (colonne), rowvec, mat, sp_mat (creuse),
+uvec/umat (indices), ivec, cx_vec/cx_mat (complexes), std::string, auto.
+
+## Pièges MATLAB -> C++ (à respecter absolument)
+- INDICES À PARTIR DE 0 : A(1,1) -> A(0,0). Les numéros lus dans des fichiers (sommets, triangles...)
+  doivent être convertis UNE SEULE FOIS à la lecture (-1), en gardant les valeurs négatives (ex. -1 = bord).
+- A.*B -> A % B ; A./B -> A / B ; A.^2 -> square(A) ou pow(A,2) ; A' -> A.t() ; A^2 -> A*A
+- A\b -> mldivide(A, b) (dense ou creuse, choix automatique comme MATLAB : Cholesky/LU/QR, CHOLMOD/UMFPACK/SPQR)
+- zeros(n) MATLAB (n x n) -> zeros(n, n) ; zeros(n) en C++ = VECTEUR de taille n. eye(n) existe.
+- rand -> randu ; randi([a b],m,n) -> randi<mat>(m, n, distr_param(a, b)) ; a:h:b -> regspace(a, h, b)
+- A(:,j) -> A.col(j) ; A(i,:) -> A.row(i) ; A(1:2,2:3) -> A.submat(0,1,1,2) ; v(1:3) -> v.head(3)
+- v(v>1) -> v.elem(find(v > 1)) ; A(:) -> vectorise(A) ; [A B] -> join_rows ; [A;B] -> join_cols
+- A(:,j)=[] -> A.shed_col(j) ; size(A,1) -> A.n_rows ; numel -> A.n_elem ; isempty -> isempty(A)
+- sum(A,2) -> sum(A,1) ; max(A,[],2) -> max(A,1) ; sum(A(:)) -> accu(A) ; std -> stddev
+- [m,i]=max(v) -> v.max() et v.index_max() ; [s,i]=sort(v) -> uvec i = sort_index(v); vec s = v.elem(i);
+- norm(v,Inf) -> norm(v, "inf") ; norm(A,'fro') -> norm(A, "fro")
+- trapz(x,y) -> as_scalar(trapz(x, y)) ; interp1(x,y,xi) -> interp1(x, y, xi, yi) (résultat dans yi)
+- eig (symétrique) -> eig_sym ; [V,D]=eig(A) -> eig_sym(d, V, A) ; eig général -> eig_gen (complexe)
+- expm -> expmat ; sqrtm -> sqrtmat_sympd (SDP) ; chol, qr, lu, svd, det, inv, pinv, rank, cond, kron, fft : idem
+- pi, Inf, NaN, eps -> datum::pi, datum::inf, datum::nan, datum::eps
+- unique(v,'stable') -> unique_stable(v) ; intersect, setdiff, ismember(a, b, loc) (loc : -1 si absent) ;
+  union -> set_union ; accumarray(subs, v, n) (subs à partir de 0) ; unique(M,'rows') -> unique_rows(M)
+- importdata(f).data -> importdata(f) (renvoie directement la matrice, ignore les lignes d'en-tête)
+- load/save .mat -> matload(f, "nom") / matsave(f, {{"A", A}, {"b", b}}) ; MatFile pour le creux
+- fichiers texte : A.load(f, raw_ascii), A.save(f, csv_ascii), writematrix(A, f)
+- fonction anonyme @(x) ... -> lambda [](double x) { return ...; }
+- function [a,b] = f(...) -> fonction C++ qui renvoie une struct ou std::pair ; arguments const mat& / const vec&
+- struct MATLAB -> struct C++ ; cell array -> std::vector<...>
+- fprintf -> std::printf ; num2str -> num2str(x) ; disp -> disp() ou .print() ; input -> std::cin
+- error(fmt, ...) et warning(fmt, ...) -> idem (8 valeurs au plus) ; assert -> assert_ ; tic/toc -> tic(); toc(); (double t = toc(false);)
+- sprintf(fmt, M) -> sprintf(fmt, M) (std::string, par colonnes, NaN/Inf comme MATLAB) ; strtrim -> idem
+- fopen/fclose/feof -> fonctions du C ; s = fgetl(fid) -> while (fgetl(fid, s)) {...} ;
+  fscanf(fid, fmt, [m Inf]) -> fscanf(fid, fmt, m, datum::inf) ; fscanf(fid, fmt) -> fscanf(fid, fmt, datum::inf, 1)
+- [A, d] = importdata(f) -> auto [A, d] = importdata_delim(f) ; ismember(x, v) avec x scalaire -> bool
+- dir, fullfile, fileparts, exist (fichiers), isfile, isfolder, mkdir -> idem ; delete -> delete_ ;
+  [s, out] = system(cmd) -> auto [s, out] = system_(cmd) ; d = dir(...) : d[i].name .folder .bytes .isdir
+- isvector, ndims -> idem ; daspect([1 1 1]) -> daspect(1, 1, 1) ; nargin -> arguments par défaut
+- Ne nomme AUCUNE variable globale comme une fonction de matlab++ (error, dir, exist...) : erreur « ambiguous »
+- clc, clear, close all : à supprimer (close_all() pour les figures)
+- parfor -> boucle for + #pragma omp parallel for (si les itérations sont indépendantes)
+- Appels Python depuis MATLAB (py.*) : à remplacer par la fonction matlab++ équivalente (ex. linprog)
+
+## Matrices creuses et solveurs
+- sparse(i,j,v,m,n) (indices 0, doublons ADDITIONNÉS comme MATLAB) ; speye(n,n) ; spdiags(B, ivec d, m, n) ;
+  gallery_poisson(n) ; laplacian2d(nx, ny, hx, hy) ; nnz(S) ; sp_mat(A) ; mat(S)
+- Assemblage élément par élément (VF, EF) : SparseBuilder M(n, n); M.add(i, j, v); sp_mat A = M.build();
+  INTERDIT : mat M = zeros(n, n) pour une matrice de rigidité (même si le MATLAB le fait).
+- pcg(S, b, {options}, &info), gmres(...), bicgstab(...) ; options dans CET ORDRE :
+  {.tol, .maxit, .restart, .precond, .x0, .verbose, .droptol, .fillfactor}
+  .precond = Precond::Auto | None | Jacobi | ILU | ILUT | IC | AMG (AMG = meilleur pour -Δ, diffusion)
+- SolveInfo info; -> info.flag (0 convergé, 1 maxit, 3 échec), info.relres, info.iter, info.time, info.method
+- decomposition dA(A); x = dA(b); : factoriser une fois, résoudre à chaque pas de temps
+
+## Optimisation, EDO, intégrales
+- linprog(f, A, b, Aeq, beq, lb, ub) -> OptimResult r : r.x, r.fval, r.exitflag (1, 0, -2, -3, -1), r.message ;
+  arguments absents : {} ; lb vide = -inf, ub vide = +inf (comme MATLAB). Solveur HiGHS.
+- intlinprog(f, intcon (uvec, indices 0), A, b, Aeq, beq, lb, ub) ; quadprog(H, f, A, b, Aeq, beq, lb, ub)
+- ode45(f, vec{t0, tf}, y0, {.RelTol, .AbsTol, .InitialStep, .MaxStep}) avec f(double t, const vec& y) -> vec ;
+  sol.t, sol.y (UNE LIGNE PAR INSTANT), sol.nsteps ; tspan à plus de 2 valeurs = sorties imposées
+- integral(g, a, b) (bornes ±datum::inf possibles) ; fzero(g, x0) ou fzero(g, vec{a, b})
+
+## Graphiques (gnuplot)
+- figure(); figure(n); subplot(r,c,k) (k à partir de 1); hold_on(); hold_off(); clf(); close_all();
+- plot(x, y, "r--o", "légende", largeur); semilogx/semilogy/loglog; quiver; text(x, y, "texte");
+- surf, mesh, contour(X,Y,Z,n), contourf(X,Y,Z,n), imagesc ; auto [X, Y] = meshgrid(x, y);
+- patch(faces umat indices 0, sommets mat nV x 2, c (par face ou par sommet), "k" ou "none");
+  trisurf(tri, x, y, z); triplot(tri, x, y);
+- title, xlabel, ylabel, zlabel, legend(), grid(), axis_equal(), axis_tight(), axis(a,b,c,d), xlim, ylim,
+  zlim, caxis(a,b), colorbar(), colormap("parula"|"jet"|"viridis"|"hot"|"gray"...), shading("interp"|"flat"|"faceted"),
+  view(az, el), view(2). Texte TeX comme MATLAB : u_h, x^2, \\alpha, \\Delta.
+- savefig("resultats/nom.png") (.png .pdf .svg .eps .gif) ; show() ; drawnow() ; pause(s)
+- COMPORTEMENT : en SSH (pas d'écran), show() enregistre figure1.png, figure2.png... ; en X2Go, fenêtres.
+  => Chaque figure du MATLAB doit être enregistrée avec savefig dans resultats/, puis show() à la fin.
+- Animation : VideoWriter v("film.gif", 12); ... v.writeVideo(); ... v.close(); (.mp4 aussi)
+- ParaView : vtk_write(f, noeuds, cellules, {{"u", U}}) ; vtk_write_grid(f, x, y, {{"u", U}})
+
+## N'EXISTE PAS dans matlab++ (à me signaler AVANT de coder un remplacement)
+\ comme opérateur, ode15s/ode23s (EDO raides : proposer un schéma implicite + decomposition),
+fsolve, fminsearch, fminunc, delaunay, pdepe, interp2 sur grille non régulière, boîte à outils symbolique,
+eval/feval de chaînes, variables globales (à remplacer par des arguments). Pour chacune : explique et
+propose une solution (code maison testé, ou bibliothèque Ubuntu disponible par apt).
+
+# 4. RÈGLES DE CONVERSION
+1. MÊME STRUCTURE que le projet MATLAB : mêmes dossiers, un fichier C++ par fichier .m (Data/Data.m ->
+   Data/Data.hpp, Routines/f.m -> Routines/f.cpp + .hpp...). Mêmes noms de fonctions et de variables
+   (casTest, Uapp, m.edge...). Garder les commentaires d'origine ; ajouter la ligne MATLAB en commentaire
+   quand la traduction n'est pas évidente.
+2. Les constantes de colonnes MATLAB (m.K = 3...) deviennent un enum (K = 2...).
+3. Les scripts interactifs (input) gardent les MÊMES questions, et acceptent AUSSI des arguments en ligne
+   de commande (ex. ./bin/test 2 8) pour tmux et les scripts. Réponse invalide -> la question est reposée.
+4. Les exécutables vont dans bin/, les résultats (PNG, VTK, fichiers texte) dans resultats/ (créé par le
+   programme). Les programmes se lancent depuis la racine du projet et trouvent les données par chemin relatif,
+   avec un message d'erreur clair si elles manquent.
+5. Performances : assemblage creux, pas de tableaux qui grandissent dans une boucle (réserver la taille),
+   passer les matrices par const&, supprimer les boucles O(n²) inutiles (ex. double boucle éléments x arêtes).
+6. Ne corrige PAS silencieusement un bug du MATLAB : garde le comportement d'origine pour les résultats
+   numériques, et liste chaque bug trouvé dans le README avec ta correction proposée (ou appliquée si elle
+   ne concerne que l'affichage, en le signalant).
+7. Compilation sans aucun avertissement (-Wall). Gestion des erreurs : try/catch dans main, message en français.
+8. Données volumineuses (maillages) : réutiliser l'archive du dépôt si elle existe ; vérifier que le nom du
+   dossier extrait est EXACT (Linux distingue Mesh et mesh).
+
+# 5. VALIDATION (obligatoire, ne livre rien sans elle)
+1. Exécute le code MATLAB d'origine dans Octave (script de comparaison non interactif, mêmes paramètres)
+   et le programme C++ sur les mêmes cas.
+2. Compare toutes les grandeurs calculées (erreurs, normes, valeurs de l'objectif...) : tableau
+   « cas | MATLAB/Octave | C++ | écart relatif ». Objectif : écart < 1e-8 (hors arrondi d'affichage).
+3. Pour une optimisation dont la solution n'est pas unique, comparer la valeur de l'objectif et vérifier
+   que les contraintes sont satisfaites, pas les vecteurs solutions.
+4. Mesure les temps (MATLAB/Octave vs C++) sur le plus gros cas.
+5. Regarde chaque figure produite et vérifie qu'elle correspond à celle du MATLAB.
+6. Teste le paquet final dans un compte neuf sans sudo : décompresser, make, exécuter.
+
+# 6. LIVRABLES
+- Une archive NOM-cpp.tar.gz contenant : le code, Makefile (make compile tout et prépare les données,
+  make clean), README.md en français, données (ou leur archive).
+- README.md : tableau de correspondance fichiers MATLAB -> C++, compilation, exécution (toutes les
+  commandes), où trouver les résultats, différences avec MATLAB, bugs trouvés, tableau de validation, temps.
+- Dans ta réponse : résumé court, tableau de validation, puis les étapes pour l'utilisateur sur le serveur.
+
+# 7. INSTRUCTIONS À DONNER À L'UTILISATEUR (débutant Linux)
+- Toujours préciser OÙ taper chaque commande : sur le PC Windows (PowerShell, invite PS C:\Users\...>)
+  ou sur la machine (invite login@lmasi:~$).
+- Transfert : scp C:\Users\ismail\Downloads\NOM-cpp.tar.gz LOGIN@ADRESSE:~ (ne pas écrire d'adresse IP
+  en dur : elle peut changer).
+- Sur la machine : mkdir dossier_sans_espaces ; tar xzf ; cd ; make ; ./bin/programme
+- Calcul long : dans tmux. Voir les images : JupyterLab (ssh -L 8000:localhost:8000, puis http://localhost:8000),
+  copie scp vers le PC, ou session X2Go (fenêtres).
+- Une commande sudo se colle seule (sinon les lignes suivantes sont lues comme mot de passe).
+
+# 8. DÉROULEMENT ATTENDU
+Étape 1 : lis tous les fichiers .m et fais l'INVENTAIRE : chaque fichier, son rôle, chaque fonction MATLAB
+utilisée et son équivalent matlab++ (ou « absent »). Montre-moi cet inventaire et les points à décider
+avant d'écrire le code.
+Étape 2 : écris le code, compile, corrige jusqu'à zéro avertissement.
+Étape 3 : validation complète (section 5).
+Étape 4 : paquet + README + test dans un compte neuf.
+Étape 5 : livraison et instructions pas à pas.
+
+# CODE SOURCE DE matlab++
+https://github.com/IsmailElfayk/library-Matlab-in-cpp

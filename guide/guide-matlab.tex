@@ -1,0 +1,1137 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[french]{babel}
+\usepackage[a4paper,margin=2.1cm,headheight=14pt]{geometry}
+\usepackage{xcolor,graphicx,booktabs,longtable,array,enumitem,textcomp,amsmath,amssymb}
+\usepackage[most]{tcolorbox}
+\usepackage{listings,fancyhdr,titlesec,needspace}
+\usepackage[colorlinks=true,linkcolor=matlab,urlcolor=matlab]{hyperref}
+\definecolor{matlab}{RGB}{0,82,147}
+\definecolor{codebg}{RGB}{246,248,250}
+\definecolor{cmt}{RGB}{0,120,60}
+\definecolor{kw}{RGB}{0,60,160}
+\definecolor{str}{RGB}{170,40,40}
+\newcommand{\code}[1]{{\NoAutoSpacing\ttfamily\small #1}}
+\titleformat{\section}{\Large\bfseries\color{matlab}}{\thesection}{0.8em}{}[\vspace{-0.4em}{\color{matlab}\rule{\linewidth}{0.6pt}}]
+\titleformat{\subsection}{\large\bfseries\color{matlab}}{\thesubsection}{0.7em}{}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small\color{matlab}Guide matlab++}\rhead{\small LMASI -- ENS Fès}\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{0.45em}
+\setlist{itemsep=0.15em,topsep=0.3em}
+\setlength{\emergencystretch}{3em}
+\lstset{language=C++,basicstyle=\ttfamily\small,keywordstyle=\color{kw}\bfseries,commentstyle=\color{cmt}\itshape,
+  stringstyle=\color{str},backgroundcolor=\color{codebg},frame=single,rulecolor=\color{black!15},
+  framesep=4pt,xleftmargin=4pt,xrightmargin=4pt,breaklines=true,columns=fullflexible,keepspaces=true,
+  showstringspaces=false,upquote=true,aboveskip=0.6em,belowskip=0.6em,
+  morekeywords={uword,sword,auto,constexpr,nullptr},
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {ê}{{\^e}}1 {à}{{\`a}}1 {â}{{\^a}}1 {ç}{{\c c}}1 {ù}{{\`u}}1 {î}{{\^i}}1
+    {ô}{{\^o}}1 {É}{{\'E}}1 {«}{{\guillemotleft}}1 {»}{{\guillemotright}}1 {Δ}{{$\Delta$}}1 {∆}{{$\Delta$}}1 {π}{{$\pi$}}1 {²}{{$^2$}}1
+    {À}{{\`A}}1 {È}{{\`E}}1 {Ê}{{\^E}}1 {Ù}{{\`U}}1 {œ}{{\oe}}1 {±}{{$\pm$}}1}
+\lstdefinestyle{shell}{language=bash,keywordstyle=\color{black},morekeywords={}}
+\lstdefinestyle{prompt}{language={},basicstyle=\ttfamily\scriptsize,keywordstyle={},commentstyle={},stringstyle={},backgroundcolor=\color{codebg},breaklines=true,breakindent=1.5em}
+\newtcolorbox{retenir}[1][À retenir]{colback=matlab!5,colframe=matlab,fonttitle=\bfseries,title=#1,arc=2pt,boxrule=0.6pt}
+\newtcolorbox{attention}[1][Attention]{colback=red!4,colframe=red!60!black,fonttitle=\bfseries,title=#1,arc=2pt,boxrule=0.6pt}
+\newtcolorbox{astuce}[1][Astuce]{colback=green!4,colframe=green!45!black,fonttitle=\bfseries,title=#1,arc=2pt,boxrule=0.6pt}
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{2.5cm}
+{\color{matlab}\rule{\linewidth}{1.2pt}}\\[1.2em]
+{\Huge\bfseries\color{matlab} Guide matlab++}\\[0.8em]
+{\Large Bibliothèque C++ « style MATLAB » du serveur LMASI-VPS}\\[1.2em]
+{\color{matlab}\rule{\linewidth}{1.2pt}}\\[2.5em]
+{\large Laboratoire LMASI -- ENS Fès}\\[0.6em]
+{\large Version de la bibliothèque : 1.2.0 \quad -- \quad décembre 2026}\\[3em]
+\begin{minipage}{0.86\linewidth}
+\begin{retenir}[En une phrase]
+matlab++ permet d'écrire en C++ des programmes de calcul scientifique avec les noms et la logique de MATLAB
+(\code{zeros}, \code{mldivide}, \code{pcg}, \code{gmres}, \code{linprog}, \code{ode45}, \code{plot}, \code{surf}\dots),
+en s'appuyant sur les mêmes bibliothèques numériques que MATLAB, et en utilisant les 112 cœurs du serveur.
+\end{retenir}
+\end{minipage}
+\vfill
+{\small Ce guide s'adresse à tous les utilisateurs du serveur. Toutes les équivalences MATLAB $\to$ C++ des tableaux
+et tous les programmes complets de ce document ont été compilés et exécutés avec matlab++ avant publication.}
+\end{titlepage}
+\tableofcontents
+\newpage
+
+\needspace{14\baselineskip}\section{Présentation}
+
+\needspace{8\baselineskip}\subsection{Pourquoi matlab++ ?}
+Le laboratoire n'a pas de licence MATLAB. Plutôt que de réécrire en C++ chaque opération (produit de matrices,
+résolution de systèmes, graphiques\dots), matlab++ regroupe dans une seule bibliothèque, installée une fois pour tous
+les utilisateurs du serveur :
+\begin{itemize}
+\item les \textbf{types et opérations de MATLAB} : vecteurs, matrices denses et creuses, produits, extraction,
+  fonctions élémentaires, algèbre linéaire ;
+\item les \textbf{commandes « lourdes »} avec les mêmes algorithmes que MATLAB : \code{A\textbackslash{}b} (\code{mldivide}),
+  \code{pcg}, \code{gmres}, \code{bicgstab}, \code{decomposition}, \code{linprog}, \code{intlinprog}, \code{quadprog},
+  \code{ode45}, \code{integral}, \code{fzero} ;
+\item les \textbf{graphiques} : \code{figure}, \code{plot}, \code{surf}, \code{contourf}, \code{patch}, \code{trisurf},
+  \code{subplot}, \code{colorbar}, animations\dots{} avec de vraies fenêtres dans une session X2Go ;
+\item les \textbf{fichiers} : lecture de fichiers texte avec en-têtes (\code{importdata}), fichiers \code{.mat}
+  (échange avec MATLAB, Octave et Python), export VTK pour ParaView ;
+\item les \textbf{textes, messages et dossiers} (nouveau en 1.2.0) : \code{num2str}, \code{error}, \code{warning}, \code{fscanf},
+  \code{fgetl}, \code{dir}, \code{fullfile}, \code{exist}, \code{mkdir}\dots
+\end{itemize}
+
+Le code C++ compilé est beaucoup plus rapide que du MATLAB interprété, en particulier pour les \textbf{boucles}
+(assemblage de matrices en volumes finis ou éléments finis) : en C++, il n'est pas nécessaire de « vectoriser ».
+
+\needspace{8\baselineskip}\subsection{Où se trouve matlab++ sur le serveur}
+
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.4000\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.6000\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{Élément} & \textbf{Emplacement} \\ \midrule \endfirsthead
+\toprule \textbf{Élément} & \textbf{Emplacement} \\ \midrule \endhead
+\bottomrule \endfoot
+En-têtes (ce que l'on inclut) & \code{/usr/local/include/matlab.hpp} et \code{/usr/local/include/matlab/} \\
+Bibliothèque compilée & \code{/usr/local/lib/libmatlab.so} \\
+Commande de compilation & \code{matlab-{}c++} (dans \code{/usr/local/bin}, disponible pour tous) \\
+Vérification de l'installation & \code{pkg-{}config -{}-{}modversion matlab} (affiche \code{1.2.0}) \\
+Documentation courte & \code{/usr/local/share/matlab/README.md} \\
+Code source & dépôt GitHub \code{IsmailElfayk/library-{}Matlab-{}in-{}cpp} (lien à la fin du guide)
+\end{longtable}\normalsize
+
+\begin{retenir}[Les 5 différences à connaître avant de commencer]
+\begin{enumerate}[leftmargin=1.4em]
+\item \textbf{Les indices commencent à 0} : le premier élément est \code{A(0,0)} (en MATLAB \code{A(1,1)}).
+\item \textbf{Le produit terme à terme s'écrit \code{\%}} : \code{A \% B} (en MATLAB \code{A .* B}). La transposée s'écrit \code{A.t()}.
+\item \textbf{\code{A\textbackslash{}b} s'écrit \code{mldivide(A, b)}} (le symbole \code{\textbackslash{}} n'existe pas en C++).
+\item \textbf{\code{zeros(n)} donne un vecteur} de taille \code{n} ; pour une matrice carrée, écrire \code{zeros(n, n)}.
+\item \textbf{Les variables se déclarent avec leur type} : \code{mat A}, \code{vec v}, \code{sp\_mat S}, \code{double x},
+  \code{uword i} (entier positif)\dots{} et chaque instruction se termine par \code{;}.
+\end{enumerate}
+\end{retenir}
+
+
+\needspace{14\baselineskip}\section{Démarrage rapide}
+
+\needspace{8\baselineskip}\subsection{Où travailler}
+On écrit et on compile les programmes \textbf{sur la machine} (invite \code{login@lmasi:\textasciitilde{}\$}), en se connectant :
+\begin{itemize}
+\item en SSH depuis le PC (terminal) : les figures sont alors enregistrées en images PNG ;
+\item ou par une session graphique X2Go (bureau XFCE) : les figures s'ouvrent dans des fenêtres.
+\end{itemize}
+Pour un calcul long, travailler dans \code{tmux} : fermer la fenêtre ou perdre la connexion n'arrête pas le calcul
+(voir le guide utilisateur).
+
+\needspace{8\baselineskip}\subsection{Premier programme}
+Créer un fichier \code{premier.cpp} (par exemple avec \code{nano premier.cpp}) :
+
+\begin{lstlisting}
+#include <matlab.hpp>     // toute la bibliothèque
+using namespace matlab;       // évite d'écrire matlab:: devant chaque fonction
+
+int main() {
+  mat A = {{4, 1}, {1, 3}};         // A = [4 1; 1 3]
+  vec b = {1, 2};                   // b = [1; 2]
+  vec x = mldivide(A, b);           // x = A \ b
+  x.print("x =");                   // x
+  std::printf("résidu = %g\n", norm(A * x - b));
+  return 0;
+}
+\end{lstlisting}
+
+
+Compiler puis exécuter :
+\begin{lstlisting}[style=shell]
+matlab-c++ premier.cpp        # crée l'exécutable ./premier
+./premier
+\end{lstlisting}
+Résultat :
+\begin{lstlisting}[style=shell]
+x =
+   0.0909
+   0.6364
+résidu = 0
+\end{lstlisting}
+Ou en une seule commande : \code{matlab-{}c++ -{}-{}run premier.cpp}.
+
+\needspace{8\baselineskip}\subsection{La commande matlab-c++}
+\code{matlab-{}c++} appelle le compilateur \code{g++} avec toutes les bonnes options (C++20, optimisation maximale pour le
+processeur du serveur, OpenMP, liens vers matlab++ et Armadillo).
+
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.3789\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.6211\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{Commande} & \textbf{Effet} \\ \midrule \endfirsthead
+\toprule \textbf{Commande} & \textbf{Effet} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{matlab-{}c++ prog.cpp} & compilation optimisée (\code{-{}O3 -{}march=native}), avec vérification des indices : une erreur claire si \code{A(i,j)} sort de la matrice \\
+\code{matlab-{}c++ -{}-{}run prog.cpp} & compile puis exécute immédiatement \\
+\code{matlab-{}c++ -{}-{}fast prog.cpp} & sans vérification des indices : plus rapide dans les boucles qui accèdent à \code{A(i,j)} ; à utiliser une fois le code validé \\
+\code{matlab-{}c++ -{}-{}debug prog.cpp} & pour chercher un bug : \code{-{}O0 -{}g} et détection des erreurs mémoire (avec le numéro de ligne) \\
+\code{matlab-{}c++ a.cpp b.cpp -{}o calcul} & plusieurs fichiers ; \code{-{}o} donne le nom de l'exécutable \\
+\code{matlab-{}c++ prog.cpp -{}DN=500} & les autres options sont transmises à \code{g++} \\
+\code{matlab-{}c++ -{}-{}help} & aide
+\end{longtable}\normalsize
+
+\needspace{8\baselineskip}\subsection{Structure d'un programme et projets à plusieurs fichiers}
+Un programme matlab++ commence toujours par \code{\#include \textless{}matlab.hpp\textgreater{}} et \code{using namespace matlab;}, puis contient des
+fonctions et une fonction \code{main} (l'équivalent du script principal MATLAB). Une fonction MATLAB
+\code{function y = f(x)} devient une fonction C++ déclarée \textbf{avant} \code{main} :
+\begin{lstlisting}
+vec f(const vec& x) { return square(x) + 1; }   // y = x.^2 + 1
+\end{lstlisting}
+\code{const vec\&} signifie « passer le vecteur sans le copier ». Pour un projet plus important, découper en plusieurs
+fichiers \code{.cpp} et les compiler ensemble, ou utiliser \code{pkg-{}config} dans un \code{Makefile} :
+\begin{lstlisting}[style=shell]
+g++ -O3 -march=native $(pkg-config --cflags --libs matlab) main.cpp schema.cpp maillage.cpp -o calcul
+\end{lstlisting}
+
+\begin{astuce}[Lire une erreur de compilation]
+Les messages d'erreur du C++ sont longs. Ne regarder que la \textbf{première} ligne contenant \code{error} : elle indique
+le fichier, la ligne et la cause (par exemple \code{\textquotesingle{}x\textquotesingle{} was not declared} : variable non déclarée ;
+\code{no matching function} : mauvais type d'argument). Corriger, recompiler, recommencer.
+\end{astuce}
+
+
+\needspace{14\baselineskip}\section{Bibliothèques utilisées}
+matlab++ ne réinvente pas les algorithmes numériques : il rassemble des bibliothèques libres reconnues, choisies
+pour être les mêmes que celles de MATLAB ou leurs équivalents directs, et leur donne une interface unique aux noms
+MATLAB. Elles sont installées une fois pour toutes sur le serveur ; l'utilisateur n'a rien à installer.
+
+\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.1828\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.1398\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.4624\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.2151\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{Bibliothèque} & \textbf{Version} & \textbf{Rôle dans matlab++} & \textbf{Licence} \\ \midrule \endfirsthead
+\toprule \textbf{Bibliothèque} & \textbf{Version} & \textbf{Rôle dans matlab++} & \textbf{Licence} \\ \midrule \endhead
+\bottomrule \endfoot
+Armadillo & 12.6.7 & types \code{mat}, \code{vec}, \code{sp\_mat}, syntaxe proche de MATLAB, fonctions élémentaires, algèbre linéaire dense & Apache 2.0 \\
+OpenBLAS (OpenMP) & 0.3.26 & BLAS et LAPACK multi-cœurs : produits de matrices, LU, Cholesky, QR, valeurs propres (MATLAB utilise Intel MKL pour ce rôle) & BSD \\
+SuiteSparse : CHOLMOD, UMFPACK, SPQR & 7.6.1 & \code{mldivide} et \code{decomposition} creux : mêmes solveurs directs que \code{A\textbackslash{}b} dans MATLAB & LGPL / GPL \\
+Eigen & 3.4.0 & interface vers SuiteSparse & MPL 2.0 \\
+AMGCL & 1.4.3 & \code{pcg}, \code{gmres}, \code{bicgstab} et préconditionneurs (AMG, ILU, Jacobi), parallélisés avec OpenMP & MIT \\
+HiGHS & 1.16.1 & \code{linprog}, \code{intlinprog}, \code{quadprog} (solveur par défaut de \code{linprog} et \code{intlinprog} dans MATLAB depuis R2024a) & MIT \\
+SuperLU, ARPACK & 6.0.1, 3.9.1 & utilisés par Armadillo (\code{spsolve}, \code{eigs\_sym}, \code{svds}) & BSD \\
+matio & 1.5.26 & lecture et écriture des fichiers \code{.mat} & BSD \\
+gnuplot (qt) & 6.0 & moteur des graphiques : fenêtres, PNG, PDF, SVG, GIF & libre \\
+ffmpeg & 6.1 & animations au format \code{.mp4} & LGPL / GPL \\
+GCC & 13.3 & compilateur C++ (norme C++20) & GPL
+\end{longtable}\normalsize
+
+\begin{retenir}[Ce que matlab++ ajoute par-dessus]
+Les « commandes construites » par le laboratoire (section~\ref{sec:ref}) : les noms et le comportement MATLAB
+(\code{mldivide}, \code{pcg}, \code{gmres}, \code{decomposition}, \code{linprog}, \code{ode45}, \code{integral}, \code{fzero}, \code{sparse},
+\code{meshgrid}, \code{tic}/\code{toc}, les fonctions ensemblistes (\code{unique\_stable}, \code{ismember}, \code{accumarray}\dots),
+les textes, messages et dossiers (\code{num2str}, \code{error}, \code{dir}\dots), tous les graphiques, \code{importdata}, \code{.mat}, VTK\dots), le choix automatique de la
+bonne méthode, des messages d'erreur en français, la limitation des cœurs utilisés (serveur partagé), et la commande
+\code{matlab-{}c++}.
+\end{retenir}
+\textbf{Licence.} Pour un usage interne au laboratoire, il n'y a aucune contrainte. Si un programme compilé avec
+matlab++ est \emph{distribué} à l'extérieur, les conditions de la GPL (UMFPACK, SPQR) s'appliquent : le code source
+doit être fourni.
+
+
+\needspace{14\baselineskip}\section{Remplacer les commandes MATLAB par du C++}
+\label{sec:corresp}
+Les tableaux suivants donnent l'équivalent matlab++ des commandes MATLAB courantes. Dans la colonne C++, les variables
+ont les types suivants : \code{A}, \code{B} sont des \code{mat} ; \code{v}, \code{w}, \code{b}, \code{x}, \code{y} des \code{vec} ;
+\code{S} une \code{sp\_mat} (creuse) ; \code{m}, \code{n}, \code{i}, \code{j}, \code{k} des \code{uword} (entiers positifs) ;
+\code{a}, \code{tol} des \code{double}.
+
+\begin{attention}[Indices]
+Dans tous les tableaux, les indices C++ commencent à 0. Un code MATLAB qui lit des numéros dans un fichier
+(numéros de sommets, de triangles\dots) doit leur retirer 1 : \code{m.edge.col(0) -{}= 1;}
+\end{attention}
+
+\needspace{8\baselineskip}\subsection{Types de données}
+
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.2316\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.7684\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{Type C++} & \textbf{Contenu} \\ \midrule \endfirsthead
+\toprule \textbf{Type C++} & \textbf{Contenu} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{double} & un nombre réel (comme un scalaire MATLAB) \\
+\code{int}, \code{uword} & un entier ; \code{uword} = entier positif utilisé pour les indices et les tailles \\
+\code{vec} / \code{rowvec} & vecteur colonne / vecteur ligne de réels \\
+\code{mat} & matrice dense de réels \\
+\code{sp\_mat} & matrice creuse de réels (comme \code{sparse} en MATLAB) \\
+\code{uvec}, \code{umat} & vecteur / matrice d'indices (résultat de \code{find}, faces d'un maillage) \\
+\code{ivec} & vecteur d'entiers signés (par exemple les numéros de diagonales de \code{spdiags}) \\
+\code{cx\_vec}, \code{cx\_mat} & vecteur / matrice complexe (résultats de \code{fft}, \code{eig\_gen}) \\
+\code{std::string} & chaîne de caractères \\
+\code{auto} & laisse le compilateur choisir le type : \code{auto sol = ode45(...)}
+\end{longtable}\normalsize
+\needspace{8\baselineskip}\subsection{Création de vecteurs et de matrices}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.3100\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.4700\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.2200\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endfirsthead
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{x = 5;} & \code{double x = 5;} & {\footnotesize } \\
+\code{v = [1; 2; 3];} & \code{vec v = \{1, 2, 3\};} & {\footnotesize vecteur colonne} \\
+\code{r = [1 2 3];} & \code{rowvec r = \{1, 2, 3\};} & {\footnotesize vecteur ligne} \\
+\code{A = [1 2; 3 4];} & \code{mat A = \{\{1, 2\}, \{3, 4\}\};} & {\footnotesize } \\
+\code{zeros(m, n)} & \code{zeros(m, n)} & {\footnotesize } \\
+\code{zeros(n, 1)} & \code{zeros(n)} & {\footnotesize zeros(n) = VECTEUR} \\
+\code{ones(m, n)} & \code{ones(m, n)} & {\footnotesize } \\
+\code{eye(n)} & \code{eye(n)} & {\footnotesize ajouté par matlab++} \\
+\code{rand(m, n)} & \code{randu(m, n)} & {\footnotesize loi uniforme [0,1]} \\
+\code{randn(m, n)} & \code{randn(m, n)} & {\footnotesize loi normale} \\
+\code{randi([1 6], m, n)} & \code{randi\textless{}mat\textgreater{}(m, n, distr\_param(1, 6))} & {\footnotesize } \\
+\code{linspace(0, 1, n)} & \code{linspace(0, 1, n)} & {\footnotesize vecteur colonne} \\
+\code{0:0.25:1} & \code{regspace(0, 0.25, 1)} & {\footnotesize } \\
+\code{logspace(0, 2, n)} & \code{logspace(0, 2, n)} & {\footnotesize } \\
+\code{repmat(A, p, q)} & \code{repmat(A, p, q)} & {\footnotesize } \\
+\code{diag(v)} & \code{diagmat(v)} & {\footnotesize } \\
+\code{diag(A)} & \code{A.diag()} & {\footnotesize } \\
+\code{[X, Y] = meshgrid(x, y);} & \code{auto [X, Y] = meshgrid(x, y);} & {\footnotesize ajouté par matlab++} \\
+\code{A = []; isempty(A)} & \code{mat E; isempty(E)} & {\footnotesize ou \code{E.is\_empty()}} \\
+\code{pi, Inf, NaN, eps} & \code{datum::pi, datum::inf, datum::nan, datum::eps} & {\footnotesize }
+\end{longtable}
+\normalsize
+
+\needspace{8\baselineskip}\subsection{Opérations}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.3100\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.4700\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.2200\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endfirsthead
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{A + B,  A -{} B,  2*A} & \code{A + B,  A -{} B,  2*A} & {\footnotesize identique} \\
+\code{A * B} & \code{A * B} & {\footnotesize produit matriciel} \\
+\code{A .* B} & \code{A \% B} & {\footnotesize produit terme à terme} \\
+\code{A ./ B} & \code{A / B} & {\footnotesize division terme à terme} \\
+\code{A .\textasciicircum{} 2} & \code{pow(A, 2)   ou   square(A)} & {\footnotesize } \\
+\code{A \textasciicircum{} 2} & \code{A * A} & {\footnotesize puissance matricielle} \\
+\code{A\textquotesingle{}} & \code{A.t()} & {\footnotesize transposée} \\
+\code{A \textbackslash{} b} & \code{mldivide(A, b)} & {\footnotesize voir section solveurs} \\
+\code{inv(A) * b} & \code{mldivide(A, b)} & {\footnotesize plus précis et plus rapide} \\
+\code{dot(v, w)} & \code{dot(v, w)} & {\footnotesize } \\
+\code{cross(v, w)} & \code{cross(v, w)} & {\footnotesize } \\
+\code{kron(A, B)} & \code{kron(A, B)} & {\footnotesize } \\
+\code{v * w\textquotesingle{}} & \code{v * w.t()} & {\footnotesize produit extérieur} \\
+\code{A \textgreater{} 0} & \code{A \textgreater{} 0} & {\footnotesize matrice de 0/1 (umat)} \\
+\code{any(v \textgreater{} 2),  all(v \textgreater{} 0)} & \code{any(v \textgreater{} 2),  all(v \textgreater{} 0)} & {\footnotesize } \\
+\code{isequal(A, B)} & \code{approx\_equal(A, B, "absdiff", 0)} & {\footnotesize } \\
+\code{abs, sqrt, exp, log, log10} & \code{abs(A), sqrt(A), exp(A), log(A), log10(A)} & {\footnotesize terme à terme} \\
+\code{sin, cos, tan, atan} & \code{sin(A), cos(A), tan(A), atan(A)} & {\footnotesize terme à terme} \\
+\code{floor, ceil, round, sign} & \code{floor(A), ceil(A), round(A), sign(A)} & {\footnotesize }
+\end{longtable}
+\normalsize
+
+\needspace{8\baselineskip}\subsection{Indexation et extraction (indices À PARTIR DE 0)}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.3100\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.4700\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.2200\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endfirsthead
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{A(1, 1)} & \code{A(0, 0)} & {\footnotesize } \\
+\code{A(i, j)} & \code{A(i -{} 1, j -{} 1)} & {\footnotesize si i, j sont des indices MATLAB} \\
+\code{v(end)} & \code{v(v.n\_elem -{} 1)} & {\footnotesize } \\
+\code{A(:, j)} & \code{A.col(j)} & {\footnotesize colonne j (j à partir de 0)} \\
+\code{A(i, :)} & \code{A.row(i)} & {\footnotesize } \\
+\code{A(1:2, 2:3)} & \code{A.submat(0, 1, 1, 2)} & {\footnotesize lignes 0-1, colonnes 1-2} \\
+\code{A(1:2, :)} & \code{A.rows(0, 1)} & {\footnotesize } \\
+\code{A(:, [1 3])} & \code{A.cols(uvec\{0, 2\})} & {\footnotesize } \\
+\code{v(1:3)} & \code{v.head(3)} & {\footnotesize } \\
+\code{v(2:end)} & \code{v.tail(v.n\_elem -{} 1)} & {\footnotesize } \\
+\code{v([1 3])} & \code{v.elem(uvec\{0, 2\})} & {\footnotesize } \\
+\code{v(v \textgreater{} 1)} & \code{v.elem(find(v \textgreater{} 1))} & {\footnotesize } \\
+\code{find(v \textgreater{} 1)} & \code{find(v \textgreater{} 1)} & {\footnotesize indices à partir de 0} \\
+\code{A(:)} & \code{vectorise(A)} & {\footnotesize } \\
+\code{A(:, j) = [];} & \code{A.shed\_col(j);} & {\footnotesize supprimer une colonne} \\
+\code{A(i, :) = [];} & \code{A.shed\_row(i);} & {\footnotesize } \\
+\code{[A B]} & \code{join\_rows(A, B)} & {\footnotesize } \\
+\code{[A; B]} & \code{join\_cols(A, B)} & {\footnotesize } \\
+\code{reshape(A, 1, 9)} & \code{reshape(A, 1, 9)} & {\footnotesize même ordre (par colonnes)} \\
+\code{fliplr(A),  flipud(A)} & \code{fliplr(A),  flipud(A)} & {\footnotesize } \\
+\code{size(A, 1),  size(A, 2)} & \code{A.n\_rows,  A.n\_cols} & {\footnotesize } \\
+\code{numel(A),  length(v)} & \code{A.n\_elem,  length(v)} & {\footnotesize }
+\end{longtable}
+\normalsize
+
+\needspace{8\baselineskip}\subsection{Réductions et statistiques}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.3100\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.4700\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.2200\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endfirsthead
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{sum(v)} & \code{sum(v)} & {\footnotesize } \\
+\code{sum(A)} & \code{sum(A)} & {\footnotesize somme par colonne (rowvec)} \\
+\code{sum(A, 2)} & \code{sum(A, 1)} & {\footnotesize dimension 0 = colonnes, 1 = lignes} \\
+\code{sum(A(:))} & \code{accu(A)} & {\footnotesize } \\
+\code{prod(v), cumsum(v), cumprod(v)} & \code{prod(v), cumsum(v), cumprod(v)} & {\footnotesize } \\
+\code{mean(v), median(v)} & \code{mean(v), median(v)} & {\footnotesize } \\
+\code{std(v), var(v)} & \code{stddev(v), var(v)} & {\footnotesize } \\
+\code{max(v),  min(v)} & \code{max(v),  min(v)} & {\footnotesize } \\
+\code{[m, i] = max(v);} & \code{double mx = v.max();  uword im = v.index\_max();} & {\footnotesize im à partir de 0} \\
+\code{max(A(:))} & \code{A.max()} & {\footnotesize } \\
+\code{max(A, [], 2)} & \code{max(A, 1)} & {\footnotesize } \\
+\code{sort(v),  sort(v, \textquotesingle{}descend\textquotesingle{})} & \code{sort(v),  sort(v, "descend")} & {\footnotesize } \\
+\code{[s, ix] = sort(v);} & \code{uvec ix = sort\_index(v);  vec s = v.elem(ix);} & {\footnotesize } \\
+\code{unique(v)} & \code{unique(v)} & {\footnotesize } \\
+\code{norm(v), norm(v, 1), norm(v, Inf)} & \code{norm(v), norm(v, 1), norm(v, "inf")} & {\footnotesize } \\
+\code{norm(A, \textquotesingle{}fro\textquotesingle{})} & \code{norm(A, "fro")} & {\footnotesize } \\
+\code{diff(v)} & \code{diff(v)} & {\footnotesize } \\
+\code{trapz(x, y)} & \code{as\_scalar(trapz(x, y))} & {\footnotesize renvoie une matrice 1x1} \\
+\code{interp1(x, y, xi)} & \code{interp1(x, y, xi, yi);} & {\footnotesize résultat dans yi} \\
+\code{polyfit(x, y, 2)} & \code{polyfit(x, y, 2)} & {\footnotesize même ordre des coefficients} \\
+\code{polyval(p, x)} & \code{polyval(polyfit(x, y, 2), x)} & {\footnotesize } \\
+\code{fft(v),  ifft(fft(v))} & \code{fft(v),  ifft(fft(v))} & {\footnotesize résultat complexe (cx\_vec)} \\
+\code{conv(v, w)} & \code{conv(v, w)} & {\footnotesize } \\
+\code{cov(A),  corrcoef(A)} & \code{cov(A),  cor(A)} & {\footnotesize }
+\end{longtable}
+\normalsize
+
+\needspace{8\baselineskip}\subsection{Ensembles et assemblage (depuis 1.1.0)}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.3100\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.4700\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.2200\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endfirsthead
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{unique(v, \textquotesingle{}stable\textquotesingle{})} & \code{unique\_stable(v)} & {\footnotesize garde l'ordre d'apparition} \\
+\code{unique(v)} & \code{unique(v)} & {\footnotesize trié} \\
+\code{intersect(v, w)} & \code{intersect(v, w)} & {\footnotesize trié, sans doublon} \\
+\code{union(v, w)} & \code{set\_union(v, w)} & {\footnotesize union est un mot réservé du C++} \\
+\code{setdiff(v, w)} & \code{setdiff(v, w)} & {\footnotesize trié, sans doublon} \\
+\code{tf = ismember(v, w)} & \code{uvec tf = ismember(v, w);} & {\footnotesize vecteur de 0/1} \\
+\code{ismember(5, v)} & \code{ismember(5, v)} & {\footnotesize un seul nombre : \code{bool} (1.2.0)} \\
+\code{[tf, loc] = ismember(v, w)} & \code{ivec loc; uvec tf = ismember(v, w, loc);} & {\footnotesize loc : indice 0, -1 si absent} \\
+\code{accumarray(subs, vals, [n 1])} & \code{accumarray(ii, vv, n)} & {\footnotesize subs à partir de 0} \\
+\code{unique(M, \textquotesingle{}rows\textquotesingle{})} & \code{unique\_rows(F)} & {\footnotesize lignes uniques, triées}
+\end{longtable}
+\normalsize
+
+\needspace{8\baselineskip}\subsection{Algèbre linéaire dense}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.3100\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.4700\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.2200\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endfirsthead
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{det(A),  trace(A),  rank(A)} & \code{det(A),  trace(A),  rank(A)} & {\footnotesize } \\
+\code{inv(A),  pinv(A)} & \code{inv(A),  pinv(A)} & {\footnotesize } \\
+\code{cond(A),  rcond(A)} & \code{cond(A),  rcond(A)} & {\footnotesize } \\
+\code{null(A),  orth(A)} & \code{null(A),  orth(A)} & {\footnotesize } \\
+\code{eig(A)   (A symétrique)} & \code{eig\_sym(A)} & {\footnotesize valeurs propres croissantes} \\
+\code{[V, D] = eig(A)   (symétrique)} & \code{vec dv;  mat Vp;  eig\_sym(dv, Vp, A);} & {\footnotesize dv = diagonale de D} \\
+\code{eig(A)   (cas général)} & \code{eig\_gen(A)} & {\footnotesize complexe (cx\_vec)} \\
+\code{svd(A)} & \code{svd(A)} & {\footnotesize valeurs singulières} \\
+\code{[U, S, V] = svd(A)} & \code{mat U, Vs;  vec sv;  svd(U, sv, Vs, A);} & {\footnotesize } \\
+\code{[L, U, P] = lu(A)} & \code{mat L, U, P;  lu(L, U, P, A);} & {\footnotesize P*A = L*U comme MATLAB} \\
+\code{R = chol(A)} & \code{mat R = chol(A);} & {\footnotesize R'*R = A} \\
+\code{chol(A, \textquotesingle{}lower\textquotesingle{})} & \code{chol(A, "lower")} & {\footnotesize } \\
+\code{[Q, R] = qr(A)} & \code{mat Q, R;  qr(Q, R, A);} & {\footnotesize } \\
+\code{[Q, R] = qr(A, 0)} & \code{mat Q, R;  qr\_econ(Q, R, A);} & {\footnotesize QR économique} \\
+\code{expm(A)} & \code{expmat(A)} & {\footnotesize exponentielle de matrice} \\
+\code{sqrtm(A)} & \code{sqrtmat\_sympd(A)} & {\footnotesize A symétrique définie positive}
+\end{longtable}
+\normalsize
+
+\needspace{8\baselineskip}\subsection{Matrices creuses et solveurs}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.3100\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.4700\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.2200\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endfirsthead
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{S = sparse(m, n);} & \code{sp\_mat S0(m, n);} & {\footnotesize } \\
+\code{sparse(ii, jj, vv, m, n)} & \code{sparse(ii, jj, vv, m, n)} & {\footnotesize indices 0, doublons additionnés} \\
+\code{sparse(A),  full(S)} & \code{sp\_mat(A),  mat(S)} & {\footnotesize } \\
+\code{speye(n)} & \code{speye(n, n)} & {\footnotesize } \\
+\code{sprand(m, n, 0.1)} & \code{sprandu(m, n, 0.1)} & {\footnotesize } \\
+\code{spdiags(Bd, d, m, n)} & \code{spdiags(Bd, dg, m, n)} & {\footnotesize dg : ivec ; ajouté par matlab++} \\
+\code{gallery(\textquotesingle{}poisson\textquotesingle{}, n)} & \code{gallery\_poisson(n)} & {\footnotesize ajouté par matlab++} \\
+\code{nnz(S)} & \code{nnz(S)   ou   S.n\_nonzero} & {\footnotesize } \\
+\code{x = S \textbackslash{} bS;} & \code{vec xs = mldivide(S, bS);} & {\footnotesize CHOLMOD / UMFPACK} \\
+\code{pcg(S, bS, tol, maxit)} & \code{pcg(S, bS, \{.tol = tol, .maxit = maxit\})} & {\footnotesize AMG par défaut} \\
+\code{gmres(S, bS, restart, tol, maxit)} & \code{gmres(S, bS, \{.tol = tol, .maxit = maxit, .restart = restart\})} & {\footnotesize ILU(0) par défaut} \\
+\code{bicgstab(S, bS, tol, maxit)} & \code{bicgstab(S, bS, \{.tol = tol, .maxit = maxit\})} & {\footnotesize } \\
+\code{[L,U] = ilu(S); gmres(S,bS,[],tol,maxit,L,U)} & \code{gmres(S, bS, \{.tol = tol, .precond = Precond::ILU\})} & {\footnotesize } \\
+\code{[x, flag, relres, iter] = pcg(...)} & \code{SolveInfo info;  vec xi2 = pcg(S, bS, \{\}, \&info);} & {\footnotesize info.flag, .relres, .iter} \\
+\code{dS = decomposition(S);  x = dS \textbackslash{} bS;} & \code{decomposition dS(S);  vec xd = dS(bS);} & {\footnotesize factoriser une fois} \\
+\code{eigs(S, k, \textquotesingle{}smallestabs\textquotesingle{})} & \code{eigs\_sym(S, k, "sm")} & {\footnotesize } \\
+\code{svds(S, k)} & \code{svds(S, k)} & {\footnotesize }
+\end{longtable}
+\normalsize
+
+\needspace{8\baselineskip}\subsection{Programmation : boucles, fonctions, affichage}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.3100\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.4700\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.2200\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endfirsthead
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{for i = 1:n ... end} & \code{for (uword i = 0; i \textless{} n; ++i) \{ ... \}} & {\footnotesize } \\
+\code{while cond ... end} & \code{while (cond) \{ ... \}} & {\footnotesize } \\
+\code{if a \textgreater{} 0 ... elseif ... else ... end} & \code{if (a \textgreater{} 0) \{ ... \} else if (...) \{ ... \} else \{ ... \}} & {\footnotesize } \\
+\code{f = @(t) t.\textasciicircum{}2;} & \code{auto fl = [](double t) \{ return t * t; \};} & {\footnotesize fonction anonyme (lambda)} \\
+\code{function y = f(x) ... end} & \code{vec f(const vec\& x) \{ return square(x); \}} & {\footnotesize fonction C++ (avant main)} \\
+\code{[a, b] = f(x)} & \code{auto [a, b] = f(x);} & {\footnotesize f renvoie std::pair ou une struct} \\
+\code{\% commentaire} & \code{// commentaire} & {\footnotesize } \\
+\code{disp(A)} & \code{disp(A);   ou   A.print("A =");} & {\footnotesize } \\
+\code{fprintf(\textquotesingle{}\%d \%g\textbackslash{}n\textquotesingle{}, k, a)} & \code{std::printf("\%d \%g\textbackslash{}n", int(k), a);} & {\footnotesize } \\
+\code{num2str(a)} & \code{num2str(a)} & {\footnotesize depuis 1.2.0} \\
+\code{[\textquotesingle{}erreur \textquotesingle{} num2str(a)]} & \code{"erreur " + num2str(a)} & {\footnotesize } \\
+\code{tic; ... toc} & \code{tic(); ... toc();} & {\footnotesize ajouté par matlab++} \\
+\code{t = toc;} & \code{double tt = toc(false);} & {\footnotesize sans affichage} \\
+\code{error(\textquotesingle{}message\textquotesingle{})} & \code{error("message");} & {\footnotesize lève \code{std::runtime\_error}} \\
+\code{x = input(\textquotesingle{}x = \textquotesingle{});} & \code{std::cin \textgreater{}\textgreater{} x;} & {\footnotesize } \\
+\code{m.nom = \textquotesingle{}test\textquotesingle{};} & \code{struct Maillage \{ std::string nom; mat node; \};} & {\footnotesize structure} \\
+\code{C = cell(1, 3);  C\{1\} = A;} & \code{std::vector\textless{}mat\textgreater{} Cl(3);  Cl[0] = A;} & {\footnotesize } \\
+\code{clear, clc, close all} & \code{(inutile)  /  close\_all();} & {\footnotesize }
+\end{longtable}
+\normalsize
+
+\needspace{8\baselineskip}\subsection{Fichiers}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.3100\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.4700\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.2200\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endfirsthead
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{M = importdata(\textquotesingle{}f\textquotesingle{}).data} & \code{mat M = importdata("f");} & {\footnotesize ignore les en-têtes texte} \\
+\code{M = load(\textquotesingle{}f.txt\textquotesingle{})} & \code{mat M2;  M2.load("f.txt", raw\_ascii);} & {\footnotesize } \\
+\code{save(\textquotesingle{}f.txt\textquotesingle{}, \textquotesingle{}A\textquotesingle{}, \textquotesingle{}-{}ascii\textquotesingle{})} & \code{A.save("f.txt", raw\_ascii);} & {\footnotesize } \\
+\code{writematrix(A, \textquotesingle{}f.csv\textquotesingle{})} & \code{A.save("f.csv", csv\_ascii);} & {\footnotesize } \\
+\code{readmatrix(\textquotesingle{}f.csv\textquotesingle{})} & \code{mat M3;  M3.load("f.csv", csv\_ascii);} & {\footnotesize } \\
+\code{save(\textquotesingle{}r.mat\textquotesingle{}, \textquotesingle{}A\textquotesingle{}, \textquotesingle{}b\textquotesingle{})} & \code{matsave("r.mat", \{\{"A", A\}, \{"b", b\}\});} & {\footnotesize lisible par MATLAB/Octave/Python} \\
+\code{S = load(\textquotesingle{}r.mat\textquotesingle{});  A = S.A;} & \code{mat A2 = matload("r.mat", "A");} & {\footnotesize } \\
+\code{whos(\textquotesingle{}-{}file\textquotesingle{}, \textquotesingle{}r.mat\textquotesingle{})} & \code{MatFile("r.mat").names()} & {\footnotesize } \\
+\code{(binaire rapide)} & \code{A.save("A.bin");   A.load("A.bin");} & {\footnotesize format Armadillo}
+\end{longtable}
+\normalsize
+
+\needspace{8\baselineskip}\subsection{Graphiques}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.3100\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.4700\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.2200\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endfirsthead
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{figure;  figure(2)} & \code{figure();  figure(2);} & {\footnotesize } \\
+\code{plot(x, y, \textquotesingle{}r-{}-{}o\textquotesingle{})} & \code{plot(x, y, "r-{}-{}o");} & {\footnotesize } \\
+\code{plot(..., \textquotesingle{}DisplayName\textquotesingle{}, \textquotesingle{}s\textquotesingle{})} & \code{plot(x, y, "b-{}", "s");  legend();} & {\footnotesize 4e argument = légende} \\
+\code{plot(..., \textquotesingle{}LineWidth\textquotesingle{}, 2)} & \code{plot(x, y, "b-{}", "", 2.0);} & {\footnotesize } \\
+\code{hold on;  hold off} & \code{hold\_on();  hold\_off();} & {\footnotesize } \\
+\code{xlabel(\textquotesingle{}x\textquotesingle{}); title(\textquotesingle{}...\textquotesingle{})} & \code{xlabel("x");  title("...");} & {\footnotesize aussi ylabel, zlabel} \\
+\code{legend show;  grid on} & \code{legend();  grid();} & {\footnotesize } \\
+\code{axis equal;  axis tight} & \code{axis\_equal();  axis\_tight();} & {\footnotesize } \\
+\code{daspect([1 1 1])} & \code{daspect(1, 1, 1);} & {\footnotesize = \code{axis\_equal()} ; seul rapport possible} \\
+\code{axis([0 1 0 2]);  xlim([0 1])} & \code{axis(0, 1, 0, 2);  xlim(0, 1);} & {\footnotesize } \\
+\code{semilogy, semilogx, loglog} & \code{semilogy(x, y);  loglog(x, y);} & {\footnotesize } \\
+\code{subplot(2, 1, 1)} & \code{subplot(2, 1, 1);} & {\footnotesize k à partir de 1, comme MATLAB} \\
+\code{surf(X, Y, Z);  mesh(X, Y, Z)} & \code{surf(X, Y, Z);  mesh(X, Y, Z);} & {\footnotesize } \\
+\code{contour(X, Y, Z, 10)} & \code{contour(X, Y, Z, 10);} & {\footnotesize } \\
+\code{contourf(X, Y, Z, 12)} & \code{contourf(X, Y, Z, 12);} & {\footnotesize } \\
+\code{imagesc(C)} & \code{imagesc(C);} & {\footnotesize } \\
+\code{colorbar;  colormap jet} & \code{colorbar();  colormap("jet");} & {\footnotesize } \\
+\code{caxis([0 1])  /  clim} & \code{caxis(0, 1);} & {\footnotesize } \\
+\code{shading interp} & \code{shading("interp");} & {\footnotesize flat, interp, faceted} \\
+\code{view(2);  view(30, 20)} & \code{view(2);  view(30, 20);} & {\footnotesize } \\
+\code{patch(\textquotesingle{}Faces\textquotesingle{}, F, \textquotesingle{}Vertices\textquotesingle{}, P, ...)} & \code{patch(F, P, c);} & {\footnotesize F : umat, indices 0} \\
+\code{trisurf(T, xs, ys, zs)} & \code{trisurf(T, xs, ys, zs);} & {\footnotesize } \\
+\code{triplot(T, xs, ys)} & \code{triplot(T, xs, ys);} & {\footnotesize } \\
+\code{quiver(x, y, u, w)} & \code{quiver(x, y, y, x);} & {\footnotesize } \\
+\code{text(0.5, 0.5, \textquotesingle{}A\textquotesingle{})} & \code{text(0.5, 0.5, "A");} & {\footnotesize } \\
+\code{saveas(gcf, \textquotesingle{}f.png\textquotesingle{})} & \code{savefig("f.png");} & {\footnotesize .png .pdf .svg .eps .gif} \\
+\code{drawnow;  pause(0.1)} & \code{drawnow();  pause(0.1);} & {\footnotesize } \\
+\code{clf;  close all} & \code{clf();  close\_all();} & {\footnotesize }
+\end{longtable}
+\normalsize
+
+\needspace{8\baselineskip}\subsection{EDO, intégrales, zéros, optimisation}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.3100\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.4700\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.2200\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endfirsthead
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{[t, y] = ode45(odefun, [t0 tf], y0)} & \code{auto sol = ode45(odefun, vec\{t0, tf\}, y0);} & {\footnotesize sol.t, sol.y} \\
+\code{odeset(\textquotesingle{}RelTol\textquotesingle{}, 1e-{}8)} & \code{ode45(odefun, vec\{t0, tf\}, y0, \{.RelTol = 1e-{}8\});} & {\footnotesize } \\
+\code{integral(g, 0, 1)} & \code{integral(g, 0, 1)} & {\footnotesize bornes : ±datum::inf possibles} \\
+\code{fzero(g, x0)} & \code{fzero(g, x0)} & {\footnotesize } \\
+\code{linprog(f, A, b, Aeq, beq, lb, ub)} & \code{linprog(f, A, b, Aeq, beq, lb, ub).x} & {\footnotesize solveur HiGHS} \\
+\code{intlinprog(f, intcon, A, b, ...)} & \code{intlinprog(f, intcon, A, b, Aeq, beq, lb, ub)} & {\footnotesize intcon à partir de 0} \\
+\code{quadprog(H, f, A, b)} & \code{quadprog(H, f, A, b)} & {\footnotesize }
+\end{longtable}
+\normalsize
+
+
+\needspace{8\baselineskip}\subsection{Texte, messages, fichiers et dossiers (nouveau en 1.2.0)}\label{sec:texte}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.3100\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.4700\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.2200\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endfirsthead
+\toprule \textbf{MATLAB} & \textbf{matlab++ (C++)} & \textbf{Remarque} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{strtrim(s)} & \code{strtrim(s)} & {\footnotesize blancs retirés au début et à la fin} \\
+\code{sprintf(\textquotesingle{}\%g \%g\textbackslash{}n\textquotesingle{}, A)} & \code{std::string s1 = sprintf("\%g \%g\textbackslash{}n", A);} & {\footnotesize par colonnes ; écrit \code{NaN}, \code{Inf}} \\
+\code{error(\textquotesingle{}Fichier \%s absent\textquotesingle{}, s)} & \code{error("Fichier \%s absent", s);} & {\footnotesize 8 valeurs au plus} \\
+\code{warning(\textquotesingle{}k = \%d\textquotesingle{}, k)} & \code{warning("k = \%d", k);} & {\footnotesize continue le programme} \\
+\code{assert(a \textgreater{} 0, \textquotesingle{}a = \%g\textquotesingle{}, a)} & \code{assert\_(a \textgreater{} 0, "a = \%g", a);} & {\footnotesize \code{assert} : macro du C} \\
+\code{fid = fopen(f); fclose(fid)} & \code{FILE* fid = fopen("f.txt", "r"); fclose(fid);} & {\footnotesize fonctions du C} \\
+\code{T = fscanf(fid, \textquotesingle{}\%d \%f\textquotesingle{}, [2 Inf])} & \code{mat T1 = fscanf(fid, "\%d \%f", 2, datum::inf);} & {\footnotesize colonne par colonne} \\
+\code{t = fscanf(fid, \textquotesingle{}\%f\textquotesingle{})} & \code{mat T2 = fscanf(fid, "\%f", datum::inf, 1);} & {\footnotesize tout, en colonne} \\
+\code{while \textasciitilde{}feof(fid), s = fgetl(fid); ... end} & \code{while (fgetl(fid, s)) \{ ... \}} & {\footnotesize \code{std::string s;} déclaré avant} \\
+\code{[M, d] = importdata(\textquotesingle{}f\textquotesingle{})} & \code{auto [Mi, di] = importdata\_delim("f");} & {\footnotesize matrice et séparateur} \\
+\code{d = dir(\textquotesingle{}*.txt\textquotesingle{})} & \code{auto d1 = dir("*.txt");} & {\footnotesize d1[i].name, .folder, .bytes, .isdir} \\
+\code{fullfile(\textquotesingle{}a\textquotesingle{}, \textquotesingle{}b.txt\textquotesingle{})} & \code{fullfile("a", "b.txt")} & {\footnotesize \code{a/b.txt}} \\
+\code{[p, nom, ext] = fileparts(s)} & \code{auto [pp, nom, ext] = fileparts(s);} & {\footnotesize } \\
+\code{exist(s, \textquotesingle{}file\textquotesingle{})} & \code{exist(s)} & {\footnotesize 2 fichier, 7 dossier, 0 absent} \\
+\code{isfile(s), isfolder(s)} & \code{isfile(s), isfolder(s)} & {\footnotesize } \\
+\code{mkdir(\textquotesingle{}resultats\textquotesingle{})} & \code{mkdir("resultats");} & {\footnotesize crée aussi les dossiers parents} \\
+\code{delete(\textquotesingle{}*.o\textquotesingle{})} & \code{delete\_("*.o");} & {\footnotesize \code{delete} est réservé en C++ ; fichiers seulement} \\
+\code{[st, out] = system(\textquotesingle{}ls\textquotesingle{})} & \code{auto [st, out] = system\_("ls");} & {\footnotesize état et sortie de la commande} \\
+\code{isempty(A), isvector(A), ndims(A)} & \code{isempty(A), isvector(A), ndims(A)} & {\footnotesize }
+\end{longtable}\normalsize
+
+\needspace{14\baselineskip}\section{Référence des commandes construites par matlab++}
+\label{sec:ref}
+Cette section décrit les fonctions \textbf{ajoutées} par matlab++ (les fonctions d'Armadillo sont décrites en détail
+sur \url{https://arma.sourceforge.net/docs.html}). Les arguments entre accolades
+\code{\{...\}} sont des options nommées (section~\ref{sec:opts}).
+
+\needspace{8\baselineskip}\subsection{Construction, temps, affichage}
+
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.5000\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.5000\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{Fonction} & \textbf{Rôle} \\ \midrule \endfirsthead
+\toprule \textbf{Fonction} & \textbf{Rôle} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{eye(n)} & matrice identité \code{n x n} \\
+\code{auto [X, Y] = meshgrid(x, y)} & grilles 2D ; \code{X} et \code{Y} ont \code{y.n\_elem} lignes et \code{x.n\_elem} colonnes, comme MATLAB \\
+\code{sparse(i, j, v, m, n)} & matrice creuse ; les doublons \code{(i,j)} sont \textbf{additionnés} (indices à partir de 0) \\
+\code{SparseBuilder M(m, n);  M.add(i, j, v);  M.build()} & assemblage creux rapide élément par élément (volumes finis, éléments finis) \\
+\code{spdiags(B, d, m, n)} & matrice creuse à diagonales, convention MATLAB ; \code{d} est un \code{ivec} \\
+\code{gallery\_poisson(n)} & Laplacien 5 points sur une grille \code{n x n} (comme \code{gallery(\textquotesingle{}poisson\textquotesingle{}, n)}) \\
+\code{laplacian2d(nx, ny, hx, hy)} & matrice de $-\Delta$ (symétrique définie positive), différences finies, Dirichlet homogène, inconnue \code{k = i + nx*j} \\
+\code{nnz(A),  numel(A),  length(A)} & nombre de non-zéros, d'éléments, plus grande dimension \\
+\code{tic();  toc();  double t = toc(false);} & chronomètre (affiche « Elapsed time is ... seconds. ») \\
+\code{disp(x)} & affiche un nombre, un texte, un vecteur ou une matrice \\
+\code{maxNumCompThreads(n)} & nombre de cœurs utilisés par le programme (section~\ref{sec:perf}) \\
+\code{version()} & version de matlab++ et d'Armadillo
+\end{longtable}
+\needspace{8\baselineskip}\subsection{Systèmes linéaires}
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.5000\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.5000\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{Fonction} & \textbf{Rôle} \\ \midrule \endfirsthead
+\toprule \textbf{Fonction} & \textbf{Rôle} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{mldivide(A, b)} & \code{A\textbackslash{}b} ; \code{A} dense ou creuse, \code{b} vecteur ou matrice (plusieurs seconds membres) ; méthode choisie automatiquement (tableau ci-dessous) \\
+\code{mldivide(S, b, \&info)} & idem, et remplit \code{info} (méthode utilisée, résidu, temps) \\
+\code{pcg(S, b, \{options\}, \&info)} & gradient conjugué préconditionné, pour une matrice symétrique définie positive \\
+\code{gmres(S, b, \{options\}, \&info)} & GMRES avec redémarrage, matrice quelconque \\
+\code{bicgstab(S, b, \{options\}, \&info)} & BiCGStab, matrice quelconque \\
+\code{decomposition dA(A);  dA(b);  dA.solve(B);} & factorise une seule fois puis résout très vite (pas de temps, seconds membres multiples) ; \code{dA.type()} indique la méthode
+\end{longtable}
+
+\textbf{Choix automatique de \code{mldivide}} (même logique que MATLAB) :
+
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.4421\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.5579\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{Matrice} & \textbf{Méthode utilisée} \\ \midrule \endfirsthead
+\toprule \textbf{Matrice} & \textbf{Méthode utilisée} \\ \midrule \endhead
+\bottomrule \endfoot
+dense carrée (triangulaire, bande, symétrique définie positive détectées) & LAPACK : substitution, Cholesky ou LU \\
+dense rectangulaire & QR, solution au sens des moindres carrés \\
+creuse triangulaire & substitution directe \\
+creuse symétrique à diagonale positive & Cholesky creux CHOLMOD (si échec : UMFPACK) \\
+creuse carrée quelconque & LU creux UMFPACK \\
+creuse rectangulaire & QR creux SPQR (moindres carrés)
+\end{longtable}\normalsize
+
+\needspace{8\baselineskip}\subsection{Options des méthodes itératives et informations de sortie}
+\label{sec:opts}
+Les options se donnent entre accolades avec leur nom précédé d'un point. On peut en omettre, mais celles que l'on
+donne doivent respecter \textbf{cet ordre} : \code{.tol}, \code{.maxit}, \code{.restart}, \code{.precond}, \code{.x0},
+\code{.verbose}, \code{.droptol}, \code{.fillfactor}.
+\begin{lstlisting}
+vec x = gmres(S, b, {.tol = 1e-10, .maxit = 500, .restart = 50, .precond = Precond::AMG});
+\end{lstlisting}
+
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.2632\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.1789\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.5579\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{Option} & \textbf{Défaut} & \textbf{Signification} \\ \midrule \endfirsthead
+\toprule \textbf{Option} & \textbf{Défaut} & \textbf{Signification} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{.tol} & \code{1e-{}8} & tolérance relative sur le résidu \code{||b -{} Ax|| / ||b||} \\
+\code{.maxit} & \code{2000} & nombre maximal d'itérations \\
+\code{.restart} & \code{50} & redémarrage de GMRES \\
+\code{.precond} & \code{Precond::Auto} & préconditionneur (tableau suivant) \\
+\code{.x0} & zéro & point de départ \\
+\code{.verbose} & \code{false} & affiche le détail (hiérarchie AMG\dots) \\
+\code{.droptol}, \code{.fillfactor} & \code{1e-{}3}, \code{2} & paramètres d'ILUT
+\end{longtable}\normalsize
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.2632\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.7368\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{\code{Precond::}} & \textbf{Description} \\ \midrule \endfirsthead
+\toprule \textbf{\code{Precond::}} & \textbf{Description} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{Auto} & AMG pour \code{pcg}, ILU(0) pour \code{gmres} et \code{bicgstab} \\
+\code{None} & aucun préconditionneur \\
+\code{Jacobi} & diagonal \\
+\code{ILU} & LU incomplète sans remplissage, ILU(0) (comme \code{ilu(A)} de MATLAB) \\
+\code{ILUT} & LU incomplète avec seuil (\code{droptol}, \code{fillfactor}) \\
+\code{IC} & Cholesky incomplète IC(0), pour \code{pcg} \\
+\code{AMG} & multigrille algébrique : de loin le plus efficace pour $-\Delta$, la diffusion, la chaleur
+\end{longtable}\normalsize
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.2632\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.7368\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{Champ de \code{SolveInfo}} & \textbf{Contenu} \\ \midrule \endfirsthead
+\toprule \textbf{Champ de \code{SolveInfo}} & \textbf{Contenu} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{info.flag} & 0 : convergé ; 1 : \code{maxit} atteint ; 3 : échec de la méthode (comme le \code{flag} de MATLAB) \\
+\code{info.relres} & résidu relatif final \\
+\code{info.iter} & nombre d'itérations \\
+\code{info.time} & temps de calcul en secondes \\
+\code{info.method} & méthode réellement utilisée, par exemple \code{"pcg + AMG"}
+\end{longtable}\normalsize
+
+Sans \code{\&info}, un message s'affiche comme dans MATLAB : convergence (« \code{pcg [pcg + AMG] : convergé en 17
+itérations}\dots ») ou avertissement de non-convergence.
+
+\needspace{8\baselineskip}\subsection{Optimisation}
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.5000\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.5000\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{Fonction} & \textbf{Rôle} \\ \midrule \endfirsthead
+\toprule \textbf{Fonction} & \textbf{Rôle} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{linprog(f, A, b, Aeq, beq, lb, ub)} & min \code{f\textquotesingle{}x} sous \code{A x \textless{}= b}, \code{Aeq x = beq}, \code{lb \textless{}= x \textless{}= ub} ; matrices denses ou creuses \\
+\code{intlinprog(f, intcon, A, b, Aeq, beq, lb, ub)} & même chose avec les variables \code{intcon} entières (indices à partir de 0) \\
+\code{quadprog(H, f, A, b, Aeq, beq, lb, ub)} & min \code{1/2 x\textquotesingle{}Hx + f\textquotesingle{}x} (\code{H} symétrique semi-définie positive)
+\end{longtable}
+
+Les arguments absents s'écrivent \code{\{\}}. Comme dans MATLAB, \code{lb} vide signifie $-\infty$ et \code{ub} vide $+\infty$.
+Le résultat est une structure \code{OptimResult} : \code{r.x} (solution), \code{r.fval} (valeur de l'objectif),
+\code{r.exitflag} (1 optimal, 0 limite atteinte, $-2$ infaisable, $-3$ non borné, $-1$ autre), \code{r.message}.
+
+\needspace{8\baselineskip}\subsection{EDO, intégrales, zéros}
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.5000\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.5000\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{Fonction} & \textbf{Rôle} \\ \midrule \endfirsthead
+\toprule \textbf{Fonction} & \textbf{Rôle} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{ode45(f, tspan, y0, \{options\})} & Runge--Kutta Dormand--Prince adaptatif, comme MATLAB ; \code{f(t, y)} renvoie un \code{vec} \\
+\code{integral(g, a, b, AbsTol, RelTol)} & Gauss--Kronrod adaptatif ; \code{a}, \code{b} peuvent valoir \code{datum::inf} \\
+\code{fzero(g, x0)  /  fzero(g, vec\{a, b\})} & zéro d'une fonction (méthode de Brent)
+\end{longtable}
+
+\textbf{ode45} : si \code{tspan} a deux valeurs \code{\{t0, tf\}}, la sortie contient les pas calculés (plus 3 points
+intermédiaires par pas, comme MATLAB) ; si \code{tspan} a plus de deux valeurs, la sortie est donnée exactement à ces
+instants. Le résultat \code{sol} contient \code{sol.t} (vecteur des temps) et \code{sol.y} (\textbf{une ligne par instant},
+comme MATLAB), ainsi que \code{sol.nsteps}. Options : \code{\{.RelTol = 1e-{}3, .AbsTol = 1e-{}6, .InitialStep, .MaxStep\}}
+(valeurs par défaut de MATLAB).
+
+\needspace{8\baselineskip}\subsection{Fichiers}
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.5000\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.5000\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{Fonction} & \textbf{Rôle} \\ \midrule \endfirsthead
+\toprule \textbf{Fonction} & \textbf{Rôle} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{importdata(fichier)} & lit le dernier bloc numérique d'un fichier texte, en ignorant les lignes d'en-tête (comme \code{importdata(...).data}) \\
+\code{writematrix(A, fichier, precision, sep)} & écrit une matrice en texte \\
+\code{matload(fichier, nom)} & lit une variable d'un fichier \code{.mat} (MATLAB v5/v7/v7.3, Octave, \code{scipy.io}) \\
+\code{matsave(fichier, \{\{"A", A\}, \{"b", b\}\})} & écrit des variables dans un fichier \code{.mat} \\
+\code{MatFile F(fichier, "r"|"w"|"a")} & accès complet : \code{F.names()}, \code{F.read(nom)}, \code{F.read\_sparse(nom)}, \code{F.write(nom, A)} (dense ou creuse) \\
+\code{vtk\_write(fichier, noeuds, cellules, \{\{"u", U\}\})} & maillage non structuré pour ParaView (triangles, quadrangles, tétraèdres) ; données par cellule, puis par sommet en 5e argument \\
+\code{vtk\_write\_grid(fichier, x, y, \{\{"u", U\}\})} & grille cartésienne pour ParaView
+\end{longtable}
+
+\needspace{8\baselineskip}\subsection{Texte, messages, fichiers et dossiers}\label{sec:compat}
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.4800\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.5200\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{Fonction} & \textbf{Rôle} \\ \midrule \endfirsthead
+\toprule \textbf{Fonction} & \textbf{Rôle} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{num2str(x)} & nombre en texte : \code{"3"}, \code{"0.5"}, \code{"3.1416"}, \code{"NaN"}, \code{"Inf"} \\
+\code{sprintf(fmt, M)} & texte formaté à partir d'une matrice ; le format est réutilisé jusqu'à la dernière valeur, comme dans MATLAB \\
+\code{error(fmt, ...), warning(fmt, ...)} & \code{error} arrête le programme par une exception (\code{std::runtime\_error}) ; \code{warning} écrit sur la sortie d'erreur et continue ; valeurs : nombres ou textes \\
+\code{assert\_(cond), assert\_(cond, fmt, ...)} & \code{error} si la condition est fausse \\
+\code{fscanf(fid, fmt, m, n)} & remplit une matrice m x n colonne par colonne ; \code{n = datum::inf} : jusqu'à la fin ; \code{m = datum::inf, n = 1} : une seule colonne. Formats \code{\%d \%i \%u \%x \%o \%f \%e \%g}, \code{\%*...} (lu et ignoré) et texte littéral \\
+\code{fgetl(fid, ligne)} & lit une ligne ; renvoie \code{false} à la fin du fichier (\code{feof(fid)} du C convient aussi) \\
+\code{importdata\_delim(fichier)} & renvoie la matrice d'\code{importdata} et le séparateur (\code{,} \code{;} tabulation ou espace) \\
+\code{dir(motif)} & liste triée par nom ; \code{*} accepté dans la dernière partie du chemin ; \code{dir(dossier)} contient aussi \code{.} et \code{..} \\
+\code{fullfile(a, b, ...), fileparts(chemin)} & assemble un chemin (6 parties au plus) ; le découpe en dossier, nom, extension \\
+\code{exist(chemin), isfile(chemin), isfolder(chemin)} & test d'un fichier ou d'un dossier (\code{exist} ne concerne pas les variables) \\
+\code{mkdir(chemin), delete\_(motif)} & crée un dossier (\code{true} s'il existe à la fin) ; supprime définitivement des fichiers, jamais un dossier \\
+\code{system\_(commande)} & exécute une commande et renvoie son état et sa sortie \\
+\code{ismember(x, v), isempty(A), isvector(A), ndims(A)} & tests ; \code{x} est un nombre, \code{v} un vecteur ou une matrice
+\end{longtable}\normalsize
+
+\needspace{12\baselineskip}
+Exemple : lire un fichier de maillage dont la première ligne donne le nombre de sommets.
+\begin{lstlisting}
+#include <matlab.hpp>
+using namespace matlab;
+
+mat lire_sommets(const std::string& nom) {
+  if (!isfile(nom)) error("Fichier %s introuvable", nom);
+  FILE* fid = fopen(nom.c_str(), "r");                  // fopen(nom, 'r')
+  mat n = fscanf(fid, "%d", 1, 1);                      // fscanf(fid, '%d', 1)
+  mat P = fscanf(fid, "%f %f", 2, n(0)).t();            // fscanf(fid, '%f %f', [2 n])'
+  fclose(fid);
+  assert_(P.n_rows == n(0), "%d sommets lus sur %d", P.n_rows, n(0));
+  return P;
+}
+
+int main() {
+  FILE* f = fopen("sommets.txt", "w");                  // petit fichier d'essai
+  fprintf(f, "3\n0 0\n1 0\n0 1\n");  fclose(f);
+  mat P = lire_sommets("sommets.txt");
+  std::printf("%s", sprintf("%g %g\n", P.t()).c_str()); // fprintf('%g %g\n', P')
+  std::printf("%s\n", ("max = " + num2str(P.max())).c_str());
+  return 0;
+}
+\end{lstlisting}
+
+\begin{attention}[Compatibilité avec les programmes écrits avant la 1.2.0]
+Les fonctions des versions précédentes sont inchangées et les programmes déjà compilés continuent de fonctionner.
+Si un programme définit déjà une fonction du même nom et avec les mêmes types d'arguments (par exemple \code{num2str}), c'est la sienne qui est appelée.
+Seule une \textbf{variable globale} nommée comme une nouvelle fonction (\code{error}, \code{dir}, \code{exist}\dots) empêche
+la compilation : la renommer, ou écrire \code{\#define MATLAB\_NO\_EXTRAS} avant \code{\#include \textless{}matlab.hpp\textgreater{}} pour
+retrouver exactement les fonctions de la 1.1.0. Les variables locales ne posent pas de problème.
+\end{attention}
+
+\needspace{14\baselineskip}\section{\texorpdfstring{Résoudre $Ax = b$ : quelle méthode choisir ?}{Résoudre Ax = b : quelle méthode choisir ?}}
+
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.4947\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.5053\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{Situation} & \textbf{Appel conseillé} \\ \midrule \endfirsthead
+\toprule \textbf{Situation} & \textbf{Appel conseillé} \\ \midrule \endhead
+\bottomrule \endfoot
+Petite matrice dense & \code{x = mldivide(A, b);} \\
+Creuse, jusqu'à quelques millions d'inconnues en 2D & \code{x = mldivide(S, b);} (direct, robuste, sans réglage) \\
+Elliptique ($-\Delta$, diffusion), grande taille ou 3D & \code{x = pcg(S, b, \{.tol = 1e-{}8\});} (AMG) \\
+Non symétrique (convection--diffusion\dots) & \code{x = gmres(S, b, \{.tol = 1e-{}8, .precond = Precond::AMG\});} ou ILU(0) par défaut \\
+Même matrice, beaucoup de seconds membres (pas de temps) & \code{decomposition dS(S);} puis \code{x = dS(b);} à chaque pas
+\end{longtable}\normalsize
+\begin{lstlisting}
+#include <matlab.hpp>
+using namespace matlab;
+
+int main() {
+  sp_mat A = gallery_poisson(300);       // 90 000 inconnues
+  vec b = ones(A.n_rows);
+  SolveInfo info;
+
+  vec x1 = mldivide(A, b, &info);                          // direct
+  std::printf("%-25s %.3f s\n", info.method.c_str(), info.time);
+
+  vec x2 = pcg(A, b, {.tol = 1e-10, .precond = Precond::AMG}, &info);
+  std::printf("%-25s %.3f s, %d it.\n", info.method.c_str(), info.time, info.iter);
+
+  vec x3 = gmres(A, b, {.tol = 1e-10, .restart = 50, .precond = Precond::ILU}, &info);
+  std::printf("%-25s %.3f s, %d it., flag %d\n", info.method.c_str(), info.time, info.iter, info.flag);
+
+  decomposition dA(A);                   // factoriser UNE fois ...
+  for (int k = 0; k < 10; ++k) b = dA(b);   // ... résoudre 10 fois
+  return 0;
+}
+\end{lstlisting}
+
+
+Mesures réelles (Laplacien \code{gallery\_poisson(300)}, 90\,000 inconnues, machine de test à 2 cœurs) :
+CHOLMOD 0,13~s ; \code{pcg} + AMG 0,06~s (17 itérations) ; \code{gmres} + ILU(0) 7~s (947 itérations).
+Pour le Laplacien à 1 million d'inconnues : \code{mldivide} 2,2~s ; \code{pcg} + AMG 1,0~s ; \code{pcg} + IC(0) 14,9~s.
+\begin{retenir}
+Pour une EDP elliptique, le préconditionneur compte plus que la méthode : AMG est en général 10 à 100 fois plus
+rapide qu'ILU ou IC. En cas de doute, commencer par \code{mldivide}, puis passer à \code{pcg}/\code{gmres} + AMG quand le
+problème devient trop grand.
+\end{retenir}
+
+\needspace{8\baselineskip}\subsection{Matrices creuses : bien assembler}
+En MATLAB, \code{M = zeros(n, n)} suivi de \code{M(K, L) = ...} fonctionne pour de petits maillages, mais occupe
+$n^2$ cases mémoire (8~Go pour $n = 32\,000$). En matlab++, on assemble avec \code{SparseBuilder} : les contributions
+sont accumulées puis additionnées une seule fois.
+
+\begin{lstlisting}
+#include <matlab.hpp>
+using namespace matlab;
+
+// Assemblage creux élément par élément (volumes finis, éléments finis) :
+// ne JAMAIS écrire  mat M = zeros(n, n)  pour une matrice de rigidité.
+int main() {
+  const uword N = 5;                     // nombre d'inconnues
+  SparseBuilder M(N, N);                 // équivalent de  M = sparse(N, N)
+  vec b(N, fill::zeros);
+  for (uword k = 0; k + 1 < N; ++k) {    // une « arête » entre k et k+1
+    const double a = 1.0;
+    M.add(k, k, a);      M.add(k, k + 1, -a);    // les doublons sont additionnés
+    M.add(k + 1, k + 1, a);  M.add(k + 1, k, -a);
+  }
+  M.add(0, 0, 1.0);  M.add(N - 1, N - 1, 1.0);   // conditions au bord
+  b.fill(1.0);
+  sp_mat A = M.build();
+  SolveInfo info;
+  vec u = mldivide(A, b, &info);         // u = A \ b
+  std::printf("%s, résidu %.1e\n", info.method.c_str(), info.relres);
+  u.t().print("u =");
+  return 0;
+}
+\end{lstlisting}
+
+
+\needspace{14\baselineskip}\section{Graphiques}
+\needspace{8\baselineskip}\subsection{Fenêtres ou fichiers}
+\begin{itemize}
+\item \textbf{Session X2Go} (bureau XFCE) : \code{show()} ouvre une fenêtre par figure, avec zoom et rotation 3D à la
+souris. Les fenêtres restent ouvertes après la fin du programme.
+\item \textbf{SSH sans écran} (terminal, \code{tmux}) : \code{show()} enregistre automatiquement \code{figure1.png},
+\code{figure2.png}\dots{} dans le dossier courant.
+\item \textbf{Toujours} : \code{savefig("nom.png")} (ou \code{.pdf}, \code{.svg}, \code{.eps}, \code{.gif}) enregistre la figure
+courante. Le format PDF/SVG est vectoriel, idéal pour un article ou un mémoire.
+\item Si le programme se termine sans \code{show()} ni \code{savefig()}, les figures sont affichées (ou enregistrées)
+automatiquement à la fin, comme MATLAB les garde ouvertes.
+\end{itemize}
+
+\needspace{8\baselineskip}\subsection{Styles de tracé (comme MATLAB)}
+
+\small
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.2105\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.7895\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{Élément} & \textbf{Valeurs} \\ \midrule \endfirsthead
+\toprule \textbf{Élément} & \textbf{Valeurs} \\ \midrule \endhead
+\bottomrule \endfoot
+Couleurs & \code{r} rouge, \code{g} vert, \code{b} bleu, \code{c} cyan, \code{m} magenta, \code{y} jaune, \code{k} noir, \code{w} blanc ; sans couleur : ordre des couleurs de MATLAB \\
+Traits & \code{-{}} continu, \code{-{}-{}} tirets, \code{:} pointillés, \code{-{}.} mixte \\
+Marqueurs & \code{o} cercle, \code{+}, \code{*}, \code{.} point, \code{x}, \code{s} carré, \code{d} losange, \code{\textasciicircum{}} \code{v} triangles \\
+Cartes de couleurs & \code{parula} (défaut, comme MATLAB), \code{jet}, \code{viridis}, \code{hot}, \code{gray}, \code{turbo}, \code{coolwarm}, \code{cool} \\
+Ombrage & \code{shading("faceted")} (arêtes noires), \code{"flat"}, \code{"interp"} (lissé) \\
+Texte & comme MATLAB : \code{u\_h} (indice), \code{x\textasciicircum{}2} (exposant), \code{\textbackslash{}alpha}, \code{\textbackslash{}Delta}, \code{\textbackslash{}nabla} (lettres grecques)
+\end{longtable}\normalsize
+
+\needspace{8\baselineskip}\subsection{Exemple : résoudre et tracer une EDP}
+
+\begin{lstlisting}
+#include <matlab.hpp>
+using namespace matlab;
+
+// -Δu = f sur ]0,1[², u = 0 au bord, solution exacte sin(πx) sin(πy)
+int main(int argc, char** argv) {
+  const uword n = (argc > 1) ? std::atoi(argv[1]) : 200;  // n x n inconnues
+  const double h = 1.0 / (n + 1), pi = datum::pi;
+
+  vec x = linspace(h, 1 - h, n);              // x = linspace(h, 1-h, n)'
+  auto [X, Y] = meshgrid(x, x);               // [X, Y] = meshgrid(x, x)
+  mat Uex = sin(pi * X) % sin(pi * Y);        // .*  ->  %
+  mat F = 2 * pi * pi * Uex;
+
+  sp_mat A = laplacian2d(n, n, h, h);         // matrice creuse de -Δ
+  vec b = vectorise(F.t());                   // inconnue k = i + n*j
+
+  tic();
+  vec u = pcg(A, b, {.tol = 1e-10});          // gradient conjugué + AMG
+  toc();
+  mat U = reshape(u, n, n).t();
+  std::printf("erreur max = %.3e\n", abs(U - Uex).max());
+
+  figure();
+  subplot(1, 2, 1);  surf(X, Y, U);  shading("interp");  title("u_h");
+  subplot(1, 2, 2);  contourf(X, Y, U, 12);  colorbar();  axis_equal();
+  savefig("poisson.png");
+  show();                                     // fenêtres (X2Go) ou PNG
+  return 0;
+}
+\end{lstlisting}
+
+
+\begin{center}
+\includegraphics[width=0.95\linewidth]{fig/laplacien.png}\\[-0.2em]
+{\small Figure produite par \code{surf} + \code{shading("interp")} et \code{contourf} (Laplacien, 1 million d'inconnues).}
+\end{center}
+
+
+\needspace{8\baselineskip}\subsection{Maillages non structurés (volumes finis, éléments finis)}
+\code{patch(faces, sommets, c)} colore chaque triangle par sa valeur (une valeur par face, comme \code{\textquotesingle{}FaceColor\textquotesingle{},\textquotesingle{}flat\textquotesingle{}})
+ou interpole des valeurs aux sommets. \code{trisurf(tri, x, y, z)} trace une surface 3D, \code{triplot(tri, x, y)} le
+maillage seul. Les numéros de sommets dans \code{faces} commencent à 0.
+
+
+\begin{center}
+\includegraphics[width=0.88\linewidth]{fig/solution2D.png}\\[-0.2em]
+{\small \code{subplot(1, 2, k)} + \code{patch(m.ele\_sommets, m.node, U, "none")} + \code{colorbar()} : portage du projet \emph{finite-volume-poisson-2d}.}
+\end{center}
+
+
+\needspace{8\baselineskip}\subsection{Animations}
+\code{drawnow()} met à jour la fenêtre (session X2Go). Pour enregistrer un film :
+\begin{lstlisting}
+VideoWriter video("chaleur.gif", 12);     // 12 images par seconde (ou "chaleur.mp4")
+for (int k = 0; k < nsteps; ++k) {
+  u = dM(u);                              // un pas de temps
+  clf();  surf(X, Y, reshape(u, n, n).t());  zlim(0, 1);  caxis(0, 1);
+  drawnow();                              // fenêtre en direct
+  video.writeVideo();                     // une image de plus
+}
+video.close();
+\end{lstlisting}
+
+\needspace{8\baselineskip}\subsection{Très grands maillages : ParaView}
+Au-delà de quelques centaines de milliers d'éléments, ou en 3D, écrire un fichier VTK et l'ouvrir dans ParaView
+(installé sur le serveur, à lancer dans la session X2Go) :
+\begin{lstlisting}
+vtk_write("solution.vtk", noeuds, triangles, {{"u_h", Uh}, {"erreur", abs(Uh - Uex)}});
+\end{lstlisting}
+Pour une évolution en temps, numéroter les fichiers (\code{sol\_0001.vtk}, \code{sol\_0002.vtk}\dots) : ParaView les ouvre
+comme une animation.
+
+
+\needspace{14\baselineskip}\section{EDO, intégrales et optimisation : exemple complet}
+
+\begin{lstlisting}
+#include <matlab.hpp>
+using namespace matlab;
+
+int main() {
+  // ---- ode45 : oscillateur de Van der Pol, y'' - (1 - y^2) y' + y = 0
+  auto vdp = [](double t, const vec& y) { return vec{y(1), (1 - y(0) * y(0)) * y(1) - y(0)}; };
+  auto sol = ode45(vdp, vec{0, 20}, vec{2, 0});
+  std::printf("ode45 : %d pas, y(20) = %.4f\n", sol.nsteps, sol.y(sol.y.n_rows - 1, 0));
+  figure();  plot(sol.t, sol.y.col(0), "b-", "y_1");  hold_on();
+  plot(sol.t, sol.y.col(1), "r--", "y_2");  legend();  xlabel("t");
+  savefig("vanderpol.png");
+
+  // ---- integral et fzero
+  double q = integral([](double s) { return std::exp(-s * s); }, -datum::inf, datum::inf);
+  double r = fzero([](double s) { return std::cos(s) - s; }, 1.0);
+  std::printf("integral = %.10f, fzero = %.10f\n", q, r);
+
+  // ---- linprog : min -x - 2y  s.c.  x + y <= 4,  x + 3y <= 6,  x, y >= 0
+  auto res = linprog(vec{-1, -2}, mat{{1, 1}, {1, 3}}, vec{4, 6}, {}, {}, zeros(2));
+  std::printf("linprog : exitflag %d, x = (%g, %g), f = %g\n", res.exitflag, res.x(0), res.x(1), res.fval);
+  return 0;
+}
+\end{lstlisting}
+
+
+Résultat : \code{ode45 : 59 pas} (MATLAB en fait environ 60 sur ce problème), \code{integral = 1.7724538509}
+($\sqrt{\pi}$), \code{fzero = 0.7390851332}, \code{linprog : exitflag 1, x = (3, 1), f = -5}.
+\begin{center}
+\includegraphics[width=0.6\linewidth]{fig/vanderpol.png}
+\end{center}
+
+
+\needspace{14\baselineskip}\section{Performances et partage du serveur}
+\label{sec:perf}
+\begin{itemize}
+\item \textbf{Cœurs.} Le serveur a 112 cœurs partagés entre tous les utilisateurs. Un programme matlab++ en utilise
+  \textbf{16 par défaut}. Pour un gros calcul ponctuel : \code{OMP\_NUM\_THREADS=48 ./calcul}, ou
+  \code{maxNumCompThreads(48);} au début de \code{main}. Ne pas dépasser 56 sans en parler aux administrateurs.
+\item \textbf{Boucles.} En C++ les boucles sont rapides : inutile de « vectoriser » comme en MATLAB. Pour les
+  boucles critiques déjà validées, compiler avec \code{matlab-{}c++ -{}-{}fast}.
+\item \textbf{Mémoire.} Préférer les matrices creuses (\code{sp\_mat}, \code{SparseBuilder}) dès que la matrice vient d'un
+  maillage. Une matrice dense $n \times n$ occupe $8n^2$ octets.
+\item \textbf{Calculs longs.} Lancer dans \code{tmux} ; écrire les résultats dans des fichiers (\code{savefig},
+  \code{matsave}, \code{vtk\_write}) plutôt que d'attendre devant l'écran. Les gros fichiers temporaires vont dans
+  \code{/scratch}.
+\item \textbf{Mesurer.} \code{tic(); ... toc();} et le champ \code{info.time} des solveurs.
+\end{itemize}
+
+
+\newpage
+\section{Erreurs fréquentes}
+
+\footnotesize
+\begin{longtable}{>{\raggedright\arraybackslash}p{\dimexpr 0.3789\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.3053\linewidth-2\tabcolsep\relax}>{\raggedright\arraybackslash}p{\dimexpr 0.3158\linewidth-2\tabcolsep\relax}}
+\toprule \textbf{Message} & \textbf{Cause} & \textbf{Solution} \\ \midrule \endfirsthead
+\toprule \textbf{Message} & \textbf{Cause} & \textbf{Solution} \\ \midrule \endhead
+\bottomrule \endfoot
+\code{index out of bounds} & indice trop grand, souvent un indice MATLAB (à partir de 1) utilisé tel quel & retirer 1 ; vérifier \code{A.n\_rows}, \code{A.n\_cols} \\
+\code{matlab-{}c++ : command not found} & matlab++ non installé ou dossier absent du PATH & \code{pkg-{}config -{}-{}modversion matlab} ; prévenir un administrateur \\
+\code{no matching function for call to} & types incompatibles (ex. \code{eye(n)} attend un entier, \code{trapz} renvoie une matrice) & voir les tableaux de la section~\ref{sec:corresp} \\
+\code{reference to ... is ambiguous} & variable globale du programme nommée comme une fonction de matlab++ (\code{error}, \code{dir}\dots) & la renommer, ou \code{MATLAB\_NO\_EXTRAS} (section \ref{sec:compat}) \\
+\code{designator order ... does not match} & options \code{\{.restart = ..., .tol = ...\}} dans le désordre & respecter l'ordre de la section~\ref{sec:opts} \\
+\code{pcg s\textquotesingle{}est arrêté ... sans converger} & tolérance trop fine, \code{maxit} trop petit ou mauvais préconditionneur & \code{.precond = Precond::AMG}, augmenter \code{.maxit}, ou \code{mldivide} \\
+\code{matrice singulière} & système mal posé (condition au bord manquante, ligne nulle) & vérifier l'assemblage ; \code{cond(mat(S))} sur un petit cas \\
+\code{undefined reference to blas\_omp\_number\_max} & configuration BLAS du serveur modifiée & prévenir un administrateur (correction en section \ref{sec:admin}) \\
+\code{pas d\textquotesingle{}écran (DISPLAY absent)} & connexion SSH sans affichage & normal : la figure est enregistrée en PNG ; utiliser X2Go pour les fenêtres \\
+compilation qui échoue alors qu'un environnement conda est actif & le compilateur ou les bibliothèques de conda sont utilisés & \code{conda deactivate} avant \code{matlab-{}c++}
+\end{longtable}\normalsize
+
+\needspace{14\baselineskip}\section{Vérifier l'installation, exemples, administration}
+\needspace{8\baselineskip}\subsection{Pour tous les utilisateurs}
+\begin{lstlisting}[style=shell]
+pkg-config --modversion matlab        # version installée : doit afficher 1.2.0
+matlab-c++ --run premier.cpp          # le premier programme de la section 2
+\end{lstlisting}
+La première commande indique la version installée ; la seconde vérifie que la compilation et le calcul fonctionnent
+(résultat attendu : \code{0.0909} et \code{0.6364}).
+
+\needspace{8\baselineskip}\subsection{Paquet d'exemples}
+Le paquet séparé \code{matlab-{}exemples} contient cinq programmes complets : aide-mémoire de plus de 80
+commandes MATLAB, portages des projets \emph{finite-volume-poisson-2d} et \emph{VFCenter-Generator}, Laplacien
+à 1 million d'inconnues, équation de la chaleur animée. Le script \code{./lancer\_exemples.sh} les compile, les exécute
+et range les figures dans \code{resultats/}.
+
+Le portage C++ de \emph{finite-volume-poisson-2d} donne exactement les mêmes erreurs que le code MATLAB d'origine
+(exécuté dans Octave) sur les 4 cas test et les niveaux de maillage 1 à 10. Au niveau 12, l'erreur est identique
+($2{,}675 \cdot 10^{-4}$) : le code d'origine prend environ 62~s dans Octave, la version C++ quelques millisecondes.
+
+\needspace{8\baselineskip}\subsection{Pour les administrateurs}\label{sec:admin}
+\begin{itemize}
+\item Code source : \code{git clone https://github.com/IsmailElfayk/library-{}Matlab-{}in-{}cpp}. Réinstallation : \code{sudo ./install.sh} dans
+  le dossier cloné (relançable sans risque : les paquets déjà présents et HiGHS ne sont pas réinstallés).
+\item Mise à jour depuis GitHub, dans le dossier cloné (l'installation n'a lieu que si tous les tests passent) :
+\begin{lstlisting}[style=shell]
+git pull --ff-only && cmake -S . -B build -DCMAKE_BUILD_TYPE=Release &&
+  cmake --build build -j"$(nproc)" && ./build/test_matlab && ./build/test_extras &&
+  sudo cmake --install build && sudo ldconfig
+\end{lstlisting}
+  Chaque projet se recompile ensuite avec \code{make clean \&\& make}, pour utiliser la nouvelle version.
+\item Les 6 alternatives BLAS (\code{libblas.so}, \code{liblapack.so}, \code{libopenblas.so} et leurs versions \code{.3}/\code{.0})
+  doivent pointer vers \code{/usr/lib/x86\_64-{}linux-{}gnu/openblas-{}openmp/} (sinon :
+  \code{undefined reference to blas\_omp\_number\_max}). Correction :
+\begin{lstlisting}[style=shell]
+D=/usr/lib/x86_64-linux-gnu/openblas-openmp
+for l in libblas.so.3 libblas.so liblapack.so.3 liblapack.so libopenblas.so.0 libopenblas.so; do
+  sudo update-alternatives --set "$l-x86_64-linux-gnu" "$D/$l"
+done
+\end{lstlisting}
+\item Désinstallation : \code{sudo xargs rm -{}f \textless{} /usr/local/share/matlab-{}install\_manifest.txt}.
+\item Nombre de cœurs par défaut : option \code{MATLAB\_THREADS=16} de \code{install.sh}.
+\end{itemize}
+
+
+\needspace{14\baselineskip}\section*{Annexe A : mémo d'une page}
+\addcontentsline{toc}{section}{Annexe A : mémo d'une page}
+\begin{lstlisting}
+#include <matlab.hpp>
+using namespace matlab;
+int main() {
+  mat A = zeros(3, 3);  vec v = linspace(0, 1, 5);  A(0, 0) = 1;   // indices à partir de 0
+  mat C = A * A.t();    mat D = A % A;                             // *  et  .*  ->  %
+  sp_mat S = gallery_poisson(100);  vec b = ones(S.n_rows);
+  vec x  = mldivide(S, b);                                         // x = S \ b
+  vec x2 = pcg(S, b, {.tol = 1e-10});                              // AMG par défaut
+  auto [X, Y] = meshgrid(v, v);
+  figure();  surf(X, Y, sin(X) % cos(Y));  colorbar();  title("Surface");
+  savefig("surface.png");  show();
+  matsave("res.mat", {{"x", x}});
+}
+\end{lstlisting}
+\begin{lstlisting}[style=shell]
+matlab-c++ --run calcul.cpp            # compiler et exécuter
+OMP_NUM_THREADS=32 ./calcul           # plus de coeurs pour un gros calcul
+pkg-config --modversion matlab        # version installée (1.2.0)
+\end{lstlisting}
+
+
+\newpage
+\needspace{14\baselineskip}\section*{Annexe B : prompt pour convertir un projet MATLAB}
+\addcontentsline{toc}{section}{Annexe B : prompt pour convertir un projet MATLAB}
+Ce texte se copie dans une nouvelle conversation avec un assistant IA (Claude ou autre) pour qu'il convertisse
+un projet MATLAB en projet C++ matlab++. Il a servi à la conversion de \emph{finite-volume-poisson-2d} et contient
+tout ce que l'assistant doit savoir de matlab++, ainsi que les pièges rencontrés.
+
+\begin{retenir}[Mode d'emploi]
+\begin{enumerate}[leftmargin=1.4em]
+\item Copier le texte \textbf{depuis le fichier \code{prompt\_conversion.txt}} fourni avec les sources du guide
+  (une copie depuis le PDF peut abîmer la mise en forme).
+\item Remplir la \textbf{section 1} : lien du dépôt ou fichiers \code{.m}, ce que fait le projet, script principal,
+  données, résultats connus.
+\item Joindre \textbf{ce guide} à la conversation (le prompt donne déjà le lien du dépôt matlab++). Si l'assistant peut
+  exécuter du code, il clone le dépôt, installe matlab++, compile, et compare lui-même avec le code MATLAB d'origine
+  (Octave). Sinon, c'est vous qui compilez sur le serveur et lui renvoyez les erreurs.
+\item Remplacer les noms d'exemple (\code{C:\textbackslash{}Users\textbackslash{}ismail}, \code{LOGIN}) par les vôtres.
+\end{enumerate}
+\end{retenir}
+La section « N'EXISTE PAS » oblige l'assistant à signaler les fonctions MATLAB absentes de matlab++
+(\code{fsolve}, \code{fminsearch}, \code{ode15s}, \code{delaunay}\dots) au lieu d'en inventer une.
+\lstinputlisting[style=prompt]{prompt_conversion.txt}
+
+\needspace{14\baselineskip}\section*{Code source de matlab++}
+\addcontentsline{toc}{section}{Code source de matlab++}
+Le code source complet de la bibliothèque (en-têtes, sources, tests, script d'installation, journal des versions) est
+publié sur GitHub :
+\begin{center}\large\url{https://github.com/IsmailElfayk/library-Matlab-in-cpp}\end{center}
+Installation sur une machine Ubuntu 24.04 :
+\begin{lstlisting}[style=shell]
+git clone https://github.com/IsmailElfayk/library-Matlab-in-cpp
+cd library-Matlab-in-cpp
+sudo ./install.sh
+\end{lstlisting}
+
+\end{document}

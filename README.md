@@ -1,6 +1,6 @@
 # matlab++ : calcul scientifique « style MATLAB » en C++
 
-**Version 1.2.0.** Un seul `#include`, des noms de fonctions MATLAB, et les mêmes
+**Version 1.2.1.** Un seul `#include`, des noms de fonctions MATLAB, et les mêmes
 algorithmes que MATLAB pour les opérations coûteuses (BLAS/LAPACK multi-cœurs,
 SuiteSparse pour `A\b` creux, HiGHS pour `linprog`). Développée au laboratoire LMASI
 (ENS Fès), publiée en logiciel libre.
@@ -183,7 +183,7 @@ vtk_write("solution.vtk", noeuds, triangles, {{"u_h", Uh}, {"erreur", err}});
 * `matlab-c++ --debug` pour chercher un bug (erreurs mémoire signalées avec la ligne).
 * Un programme utilise **16 cœurs par défaut** (le serveur est partagé). Pour un gros calcul :
   `OMP_NUM_THREADS=48 ./mon_programme` ou `maxNumCompThreads(48);` dans le code.
-* Calculs longs : lancer dans `tmux` (voir le guide utilisateur).
+* Calculs longs : lancer dans `tmux` (voir le [guide utilisateur](guide/Guide_matlab_cpp.pdf)).
 * Assemblage creux : utiliser `SparseBuilder` (ou `sparse(i, j, v, m, n)`), **jamais** `mat M = zeros(n, n)` pour une matrice de rigidité (n² en mémoire).
 
 ## 6. Exemples

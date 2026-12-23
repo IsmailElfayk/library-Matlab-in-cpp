@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(matlab VERSION 1.2.0 LANGUAGES CXX)
+project(matlab VERSION 1.2.1 LANGUAGES CXX)
 
 # Nombre de threads par défaut pour un programme (serveur partagé)
 set(MATLAB_DEFAULT_THREADS 16 CACHE STRING "Threads BLAS/OpenMP par défaut")
