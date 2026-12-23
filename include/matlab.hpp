@@ -32,3 +32,6 @@
 #include "matlab/io.hpp"
 #include "matlab/plot.hpp"
 #include "matlab/vtk.hpp"
+#ifndef MATLAB_NO_EXTRAS
+#include "matlab/extras.hpp"   // compléments 1.2.0
+#endif

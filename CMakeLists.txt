@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(matlab VERSION 1.1.0 LANGUAGES CXX)
+project(matlab VERSION 1.2.0 LANGUAGES CXX)
 
 # Nombre de threads par défaut pour un programme (serveur partagé)
 set(MATLAB_DEFAULT_THREADS 16 CACHE STRING "Threads BLAS/OpenMP par défaut")
@@ -27,7 +27,7 @@ find_path(AMGCL_INC amgcl/amg.hpp REQUIRED)
 
 add_library(matlab SHARED
   src/core.cpp src/setops.cpp src/linsolve.cpp src/optim.cpp src/numerics.cpp
-  src/io.cpp src/plot.cpp src/vtk.cpp)
+  src/io.cpp src/plot.cpp src/vtk.cpp src/extras.cpp)
 set_target_properties(matlab PROPERTIES VERSION ${PROJECT_VERSION} SOVERSION 1)
 target_include_directories(matlab PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -58,3 +58,6 @@ enable_testing()
 add_executable(test_matlab tests/test_matlab.cpp)
 target_link_libraries(test_matlab matlab)
 add_test(NAME test_matlab COMMAND test_matlab)
+add_executable(test_extras tests/test_extras.cpp)
+target_link_libraries(test_extras matlab)
+add_test(NAME test_extras COMMAND test_extras)

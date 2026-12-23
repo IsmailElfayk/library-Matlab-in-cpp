@@ -1,6 +1,6 @@
 # matlab++ : calcul scientifique « style MATLAB » en C++
 
-**Version 1.1.0.** Un seul `#include`, des noms de fonctions MATLAB, et les mêmes
+**Version 1.2.0.** Un seul `#include`, des noms de fonctions MATLAB, et les mêmes
 algorithmes que MATLAB pour les opérations coûteuses (BLAS/LAPACK multi-cœurs,
 SuiteSparse pour `A\b` creux, HiGHS pour `linprog`). Développée au laboratoire LMASI
 (ENS Fès), publiée en logiciel libre.
@@ -49,7 +49,38 @@ matlab-c++ --run mon_programme.cpp  # compile puis exécute
 | Fichiers | `importdata`, `writematrix`, `matload`, `matsave`, `MatFile`, `.save()/.load()` | matio (.mat MATLAB/Octave/scipy) |
 | ParaView | `vtk_write` (maillages), `vtk_write_grid` (grilles) | VTK legacy |
 | Ensembles (**v1.1.0**) | `unique_stable intersect set_union setdiff ismember accumarray unique_rows` | matlab++ (sans dépendance) |
+| Texte, messages, fichiers (**v1.2.0**) | `num2str strtrim sprintf error warning assert_ fscanf fgetl importdata_delim dir fullfile fileparts exist isfile isfolder mkdir delete_ system_ isempty isvector ndims daspect` | matlab++ (sans dépendance) |
 | Divers | `tic toc disp meshgrid sparse SparseBuilder spdiags laplacian2d maxNumCompThreads` | |
+
+### Nouveautés 1.2.0 — texte, messages, fichiers
+
+Tout est dans `matlab/extras.hpp`, inclus par `<matlab.hpp>`. Les fonctions de la 1.1.0 sont inchangées.
+
+| MATLAB | matlab++ | Remarque |
+|---|---|---|
+| `num2str(x)` | `num2str(x)` | `"3"`, `"0.5"`, `"3.1416"` |
+| `strtrim(s)` | `strtrim(s)` | |
+| `sprintf(fmt, M)` | `sprintf(fmt, M)` | parcourt `M` par colonnes ; écrit `NaN` et `Inf` |
+| `error(fmt, ...)` | `error(fmt, ...)` | lève `std::runtime_error` ; 8 valeurs au plus |
+| `warning(fmt, ...)` | `warning(fmt, ...)` | sur la sortie d'erreur |
+| `assert(cond, msg)` | `assert_(cond, msg)` | `assert` est une macro du C |
+| `fscanf(f, fmt, [m Inf])` | `fscanf(f, fmt, m, datum::inf)` | `[Inf 1]` : `fscanf(f, fmt, datum::inf, 1)` |
+| `s = fgetl(f)` | `while (fgetl(f, s)) {...}` | `false` à la fin du fichier ; `feof(f)` du C convient |
+| `[A, d] = importdata(f)` | `auto [A, d] = importdata_delim(f);` | `importdata(f)` inchangé |
+| `ismember(x, v)`, `x` scalaire | `ismember(x, v)` | renvoie un `bool` |
+| `isempty`, `isvector`, `ndims` | idem | |
+| `d = dir('x/*.txt')` | `auto d = dir("x/*.txt");` | `d[i].name .folder .bytes .isdir` ; `dir("x")` contient `.` et `..` |
+| `fullfile`, `mkdir`, `isfile`, `isfolder` | idem | `mkdir` crée aussi les dossiers parents |
+| `[p, n, e] = fileparts(f)` | `auto [p, n, e] = fileparts(f);` | |
+| `exist(f, 'file')` | `exist(f)` | 2 fichier, 7 dossier, 0 absent ; pas les variables |
+| `delete('*.o')` | `delete_("*.o")` | mot réservé en C++ ; ne supprime jamais un dossier |
+| `[s, out] = system(cmd)` | `auto [s, out] = system_(cmd);` | `system` du C inchangé |
+| `daspect([1 1 1])` | `daspect(1, 1, 1)` | seul rapport pris en charge |
+
+**Compatibilité.** Si votre programme définit déjà une fonction du même nom, c'est la vôtre
+qui est appelée. Seule une **variable globale** nommée comme une nouvelle fonction (`error`, `dir`,
+`exist`…) provoque une erreur de compilation « reference to ... is ambiguous » : renommez-la, ou
+écrivez `#define MATLAB_NO_EXTRAS` avant `#include <matlab.hpp>` pour retrouver l'API 1.1.0.
 
 ### Nouveautés 1.1.0 — opérations ensemblistes
 

@@ -1,5 +1,21 @@
 # Journal des versions
 
+## 1.2.0
+
+Ajout du module **`extras`** (`matlab/extras.hpp`, `src/extras.cpp`). Aucun fichier source ni
+en-tête de module de la 1.1.0 n'est modifié ; aucune fonction n'est retirée ou renommée ; les
+programmes déjà compilés continuent de fonctionner sans recompilation.
+
+- Texte : `num2str`, `strtrim`, `sprintf(fmt, M)`
+- Messages : `error`, `warning`, `assert_`
+- Lecture : `fscanf(f, fmt, m, n)`, `fgetl`, `importdata_delim`
+- Dossiers : `dir`, `fullfile`, `fileparts`, `exist`, `isfile`, `isfolder`, `mkdir`, `delete_`, `system_`
+- Tests : `ismember(x, v)` avec `x` scalaire, `isempty`, `isvector`, `ndims`
+- Graphique : `daspect(1, 1, 1)`
+
+`#define MATLAB_NO_EXTRAS` avant l'include redonne exactement l'API 1.1.0.
+45 tests ajoutés (`tests/test_extras.cpp`), valeurs attendues relevées dans Octave.
+
 ## 1.1.0
 
 Ajout du module **`setops`** : les fonctions ensemblistes de MATLAB qui manquaient
