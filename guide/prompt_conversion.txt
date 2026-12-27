@@ -2,7 +2,7 @@
 Convertis le projet MATLAB décrit ci-dessous en un projet C++ qui s'exécute sur notre serveur de calcul,
 avec notre bibliothèque matlab++ (C++ « style MATLAB »). Le résultat doit donner les MÊMES résultats
 numériques que la version MATLAB, être plus rapide, et être utilisable par un débutant.
-Réponds en français. Ne prends aucune décision importante sans me la signaler.
+Réponds en français. Ne prends aucune décision importante sans me la signaler. 
 
 # 1. LE PROJET À CONVERTIR (à remplir)
 - Dépôt / fichiers : [lien GitHub, ou fichiers .m joints]
